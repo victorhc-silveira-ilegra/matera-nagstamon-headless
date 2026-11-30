@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 from collections.abc import Sequence
 from datetime import datetime
@@ -89,15 +90,32 @@ class GoogleChatWebhookSink:
                 self._log_failed(type(exc).__name__)
                 raise GoogleChatDeliveryError(type(exc).__name__) from exc
             if response.is_success:
+                message_name = self._confirmed_message_name(response)
                 log_event(
                     logger,
                     logging.INFO,
                     POLL_GCHAT_PUBLISHED,
                     alerts_count=1,
+                    http_status=response.status_code,
+                    message_name=message_name,
+                    thread_key=thread_key or "",
                 )
                 return
             self._log_failed("http_status", http_status=response.status_code)
             raise GoogleChatDeliveryError("http_status")
+
+    def _confirmed_message_name(self, response: httpx.Response) -> str:
+        try:
+            data = response.json()
+        except ValueError:
+            data = None
+        name = data.get("name") if isinstance(data, dict) else None
+        if not isinstance(name, str) or not re.fullmatch(
+            r"spaces/[^/\s]+/messages/[^/\s]+", name
+        ):
+            self._log_failed("invalid_response", http_status=response.status_code)
+            raise GoogleChatDeliveryError("invalid_response")
+        return name
 
     def _log_failed(self, error_type: str, *, http_status: int | None = None) -> None:
         fields: dict[str, object] = {

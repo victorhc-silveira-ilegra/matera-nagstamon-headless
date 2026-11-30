@@ -193,3 +193,53 @@ def test_gchat_publish_multiple_alerts_no_thread_key() -> None:
     assert len(transport.requests) == 1
     body = json.loads(transport.requests[0].content)
     assert "thread" not in body
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "<html>proxy</html>",
+        "null",
+        "[]",
+        "{}",
+        '{"name": null}',
+        '{"name": 123}',
+        '{"name": ""}',
+        '{"name": "accepted"}',
+        '{"name": "spaces/AAA/messages/"}',
+    ],
+)
+def test_gchat_rejects_success_without_message_confirmation(
+    body: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, text=body))
+    with (
+        caplog.at_level("INFO"),
+        pytest.raises(GoogleChatDeliveryError, match="invalid_response"),
+    ):
+        GoogleChatWebhookSink(
+            WEBHOOK, timeout_seconds=5.0, transport=transport
+        ).publish_text("incident")
+    assert not _has_event(caplog, POLL_GCHAT_PUBLISHED)
+    failed = next(
+        record
+        for record in caplog.records
+        if getattr(record, "semantic", {}).get("event") == POLL_GCHAT_FAILED
+    )
+    assert failed.semantic["error_type"] == "invalid_response"
+    assert failed.semantic["http_status"] == 200
+    assert "proxy" not in caplog.text
+
+
+def test_gchat_logs_confirmed_message_identity(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level("INFO"):
+        _sink(_Transport()).publish_text("incident")
+    published = next(
+        record
+        for record in caplog.records
+        if getattr(record, "semantic", {}).get("event") == POLL_GCHAT_PUBLISHED
+    )
+    assert published.semantic["message_name"] == "spaces/AAA/messages/1"
+    assert published.semantic["http_status"] == 200

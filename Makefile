@@ -2,9 +2,8 @@ SHELL := /bin/bash
 APP_DIR=app
 DOCKER_DIR=infra/docker
 DOCKER_COMPOSE=docker compose --env-file .env -f $(DOCKER_DIR)/docker-compose.yml --project-directory $(DOCKER_DIR)
-DOCKER_LOGS_TAIL ?= 200
+DOCKER_LOGS_TAIL ?= all
 DOCKER_LOGS_SERVICES ?= nagstamon-headless
-LEVEL ?= INFO
 
 RESOLVE_PY := $(shell bash linters/git-hooks/bin/resolve_venv_python.sh 2>/dev/null || echo python3)
 PYTHON := $(RESOLVE_PY)
@@ -54,7 +53,7 @@ help:
 	@echo -e "  $(GREEN)docker-clean$(RESET)       - $(RED)DESTRUTIVO$(RESET): remove containers, redes e volumes"
 	@echo -e "  $(GREEN)docker-restart$(RESET)     - Restart do servico"
 	@echo -e "  $(GREEN)docker-ps$(RESET)          - Status"
-	@echo -e "  $(GREEN)docker-logs$(RESET)        - Segue INFO + cards (F=0 uma vez; LEVEL=all todos; T=1; P=1)"
+	@echo -e "  $(GREEN)docker-logs$(RESET)        - Todos os logs em tempo real (F=0 uma vez; Ctrl+C sai)"
 	@echo -e "  $(GREEN)docker-sh$(RESET)          - Shell /bin/bash no container"
 	@echo -e "$(BLUE)========================================================================$(RESET)"
 
@@ -135,11 +134,7 @@ docker-ps:
 
 docker-logs: F ?= 1
 docker-logs:
-ifeq ($(filter all ALL,$(LEVEL)),)
-	$(DOCKER_COMPOSE) logs --tail=$(DOCKER_LOGS_TAIL) $(if $(P),,--no-log-prefix) $(if $(T),--timestamps,) $(if $(filter 1,$(F)),-f,) $(if $(DOCKER_SERVICE),$(DOCKER_SERVICE),$(DOCKER_LOGS_SERVICES)) | grep --line-buffered -vE ' (WARNING|ERROR|DEBUG|CRITICAL) event=|"level": "(WARNING|ERROR|DEBUG|CRITICAL)"' || true
-else
-	$(DOCKER_COMPOSE) logs --tail=$(DOCKER_LOGS_TAIL) $(if $(P),,--no-log-prefix) $(if $(T),--timestamps,) $(if $(filter 1,$(F)),-f,) $(if $(DOCKER_SERVICE),$(DOCKER_SERVICE),$(DOCKER_LOGS_SERVICES))
-endif
+	@$(DOCKER_COMPOSE) logs --tail=$(DOCKER_LOGS_TAIL) $(if $(P),,--no-log-prefix) $(if $(T),--timestamps,) $(if $(filter 1,$(F)),-f,) $(if $(DOCKER_SERVICE),$(DOCKER_SERVICE),$(DOCKER_LOGS_SERVICES))
 
 docker-sh:
 	@echo -e "$(CYAN)Abrindo /bin/bash em '$(or $(DOCKER_SERVICE),nagstamon-headless)'$(RESET)"

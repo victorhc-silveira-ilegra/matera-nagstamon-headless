@@ -47,6 +47,32 @@ make docker-ps
 make docker-down
 ```
 
+### Logs da aplicação
+
+`make docker-logs` exibe todo o histórico disponível do serviço
+`nagstamon-headless` e acompanha novos registros em tempo real, incluindo
+snapshots, confirmações de publicação, avisos, erros e rastreamentos de exceções.
+A saída não aplica filtros por severidade nem adiciona prefixos ou timestamps
+extras do Compose. Falhas do Docker são exibidas e retornam erro ao terminal.
+Use `Ctrl+C` para sair do acompanhamento; o bot continua executando.
+
+Todos os níveis emitidos pelo processo são exibidos. A emissão de eventos
+`DEBUG` depende de `LOG_LEVEL=DEBUG` no ambiente do contêiner. O histórico
+disponível depende da retenção de logs do Docker e da recriação do contêiner.
+
+Opções para consultas específicas:
+
+```bash
+# Consulta o histórico e encerra
+make docker-logs F=0
+
+# Limita o histórico inicial às últimas 200 linhas e segue acompanhando
+make docker-logs DOCKER_LOGS_TAIL=200
+
+# Adiciona timestamps e prefixos do Compose
+make docker-logs T=1 P=1
+```
+
 ### Protocolo do Teste Smoke (`smoke.sh`)
 
 O comando `make docker-smoke` executa validação rigorosa de ponta a ponta:

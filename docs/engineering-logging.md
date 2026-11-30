@@ -29,8 +29,8 @@ Diretrizes e especificações técnicas de observabilidade e emissão de logs es
 | `poll.cycle.failed` | ERROR | `presentation/worker` | Exceção não tratada na execução do ciclo |
 | `poll.cycle.skipped_in_flight` | WARNING | `worker/cycle_guard` | Ciclo suprimido pois a execução anterior ainda está ativa |
 | `poll.sink.published` | INFO | `StdoutAlertSink` | Snapshot impresso no terminal |
-| `poll.gchat.published` | INFO | `GoogleChatHttpAdapter` | Snapshot transmitido com sucesso via webhook |
-| `poll.gchat.failed` | WARNING | `GoogleChatHttpAdapter` | Falha de rede ou HTTP 5xx ao comunicar com o Google Chat |
+| `poll.gchat.published` | INFO | `GoogleChatHttpAdapter` | API confirmou a mensagem; inclui `http_status`, `message_name` e a `thread_key` solicitada |
+| `poll.gchat.failed` | WARNING | `GoogleChatHttpAdapter` | Falha de rede, HTTP sem sucesso ou resposta sem confirmação válida da mensagem |
 | `poll.sound.failed` | WARNING | `PopenAlertSound` | Falha ao invocar binário de reprodução de áudio |
 | `monitor.fetch.failed` | WARNING | Adapters HTTP | Erro de conexão ou HTTP 5xx ao consultar um servidor específico |
 | `monitor.config.failed` | WARNING | `IniServerConfig` | Arquivo de servidor corrompido ou inacessível |
@@ -41,9 +41,23 @@ Diretrizes e especificações técnicas de observabilidade e emissão de logs es
 
 ## 4. Gestão de Logs em Disco (Daily Tee)
 
+Uma resposta HTTP 2xx só confirma a publicação quando o JSON contém `name` no
+formato `spaces/{space}/messages/{message}`. Respostas vazias, HTML ou JSON sem
+esse identificador geram `poll.gchat.failed` com `error_type=invalid_response`.
+Para incidentes ativos, a falha libera o claim do ledger para nova tentativa no
+próximo ciclo. O corpo bruto da resposta nunca é registrado.
+
+O identificador `message_name` permite rastrear a mensagem aceita pela API;
+essa confirmação não atesta leitura nem recebimento de uma notificação pelo
+usuário. Incidentes com a mesma `thread_key` podem aparecer como respostas em
+uma thread existente. Consulte também as threads do espaço ao investigar uma
+publicação confirmada. `make docker-logs` exibe todos os níveis emitidos pela aplicação, incluindo
+avisos e erros, e acompanha novos registros em tempo real. Use `F=0` para
+consultar o histórico sem acompanhar novas linhas.
+
 O sistema implementa o espelhamento de fluxos (`tee`) gravando continuamente em arquivos diários no diretório configurado por `LOG_DIR` (padrão `logs/`):
 - **Nomenclatura**: `nagstamon-YYYY-MM-DD.log`, respeitando o fuso horário corporativo configurado em `WINDOW_TIMEZONE`.
-- **Filtro de Ruído**: O arquivo diário registra estritamente os eventos em nível `INFO` e os snapshots de alertas emitidos, descartando linhas ruidosas de debug ou warnings isolados.
+- **Filtro de Ruído**: O arquivo diário registra estritamente os eventos em nível `INFO` e os snapshots de alertas emitidos, descartando linhas ruidosas de debug ou warnings isolados. Esse recorte é específico do arquivo diário; `make docker-logs` exibe todos os níveis presentes na saída do contêiner.
 - **Higienização Automática**: O comando `make app-clean` remove arquivos de datas retroativas, mantendo unicamente o log do dia corrente e o marcador `.gitkeep`.
 
 ## 5. Medidas de Proteção e Sanitização de Dados Sensíveis
