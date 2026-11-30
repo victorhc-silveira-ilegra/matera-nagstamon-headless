@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.20.3](https://github.com/victorhc-silveira-ilegra/matera-nagstamon-headless/compare/v1.20.2...v1.20.3) (2026-11-30)
+
+### Bug Fixes
+
+* padroniza clientes e mensagens de monitoramento ([6113d78](https://github.com/victorhc-silveira-ilegra/matera-nagstamon-headless/commit/6113d78eb1a456379344f5dccba1bf89e0fc12c8))
+
 ## [1.20.2](https://github.com/victorhc-silveira-ilegra/matera-nagstamon-headless/compare/v1.20.1...v1.20.2) (2026-11-30)
 
 ### Bug Fixes
