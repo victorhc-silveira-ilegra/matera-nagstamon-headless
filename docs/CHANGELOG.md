@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.20.1](https://github.com/victorhc-silveira-ilegra/matera-nagstamon-headless/compare/v1.20.0...v1.20.1) (2026-11-30)
+
+### Bug Fixes
+
+* valida entrega no Google Chat e exibe logs completos ([b726374](https://github.com/victorhc-silveira-ilegra/matera-nagstamon-headless/commit/b726374c1748e6709b03e31e31519da4dcb34450))
+
 ## [1.20.0](https://github.com/victorhc-silveira-ilegra/matera-nagstamon-headless/compare/v1.19.0...v1.20.0) (2026-11-18)
 
 ### Features
