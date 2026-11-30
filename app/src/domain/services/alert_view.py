@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from domain.entities.alert import Alert
 from domain.services.alert_filter import parse_duration_seconds
 from domain.services.alert_hold import hold_seconds
+from domain.services.client_names import client_display_name
 
 DISPLAY_TIMEZONE = ZoneInfo("America/Sao_Paulo")
 MISSING = "--"
@@ -119,7 +120,11 @@ def detect_environment(alert: Alert) -> str:
     if alert.environment and alert.environment != MISSING:
         normalized = _ENV_NORMALIZE.get(alert.environment.upper())
         return normalized or alert.environment.upper()
-    for text in (alert.server, alert.host, alert.app):
+    return environment_from_names(alert.server, alert.host, alert.app)
+
+
+def environment_from_names(*names: str) -> str:
+    for text in names:
         if not text:
             continue
         cleaned = text.replace(".", "-").replace("_", "-").replace("/", "-")
@@ -189,10 +194,16 @@ def status_information(alert: Alert) -> str:
 
 
 def _markup_value(value: str) -> str:
-    return value.replace("*", "").replace("`", "'")
+    return (
+        value.replace("*", "")
+        .replace("`", "'")
+        .replace("\r\n", " ")
+        .replace("\r", " ")
+        .replace("\n", " ")
+    )
 
 
-def _labeled(label: str, value: str) -> str:
+def labeled_value(label: str, value: str) -> str:
     val = _markup_value(value).strip() or MISSING
     return f"*{label}:* {val}"
 
@@ -226,27 +237,19 @@ def render_alert_card(
     )
     return "\n".join(
         [
-            "*ALERTA DE MONITORAMENTO*",
-            _labeled("Status", alert.severity.value),
-            _labeled("Ambiente", detect_environment(alert)),
-            "",
-            "*IDENTIFICAÇÃO*",
-            _labeled("Cliente", display_value(alert.server)),
-            _labeled("Serviço", display_value(alert.alertname)),
-            _labeled("Host", host_value(alert)),
-            "",
-            "*DETALHES DO ALERTA*",
-            _markup_value(status_information(alert)),
-            "",
-            "*LINHA DO TEMPO*",
-            _labeled("Início do alarme", alarm_start),
-            _labeled("Horário do envio", sent_clock),
-            _labeled("Duração no Nagstamon", duration),
-            _labeled("Fuso horário", timezone.key),
-            "",
-            "*CRITICIDADE E SLA*",
-            _labeled("Criticidade SLA", sla_criticality(alert)),
-            _labeled(
+            labeled_value("Cliente", client_display_name(display_value(alert.server))),
+            labeled_value("Status", alert.severity.value),
+            labeled_value("Ambiente", detect_environment(alert)),
+            labeled_value("Monitor", display_value(alert.server)),
+            labeled_value("Serviço", display_value(alert.alertname)),
+            labeled_value("Host", host_value(alert)),
+            labeled_value("Detalhes", status_information(alert)),
+            labeled_value("Início do alarme", alarm_start),
+            labeled_value("Horário do envio", sent_clock),
+            labeled_value("Duração no Nagstamon", duration),
+            labeled_value("Fuso horário", timezone.key),
+            labeled_value("Criticidade SLA", sla_criticality(alert)),
+            labeled_value(
                 "Tempo decorrido (SLA)",
                 sla_elapsed(
                     starts_at=alert.starts_at,
@@ -254,9 +257,7 @@ def render_alert_card(
                     fetched_at=fetched_at,
                 ),
             ),
-            "",
-            "*ID do incidente:*",
-            _markup_value(sla_incident_id(alert)),
+            labeled_value("ID do incidente", sla_incident_id(alert)),
         ]
     )
 

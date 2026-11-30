@@ -13,6 +13,7 @@ from application.ports.monitor_client import MonitorClientPort
 from application.ports.server_config import ServerConfigPort
 from domain.entities.alert import Alert
 from domain.services.alert_filter import AlertFilterPolicy
+from domain.services.alert_view import detect_environment, sla_incident_id
 from domain.services.blast_radius import correlate_blast_radius
 from domain.services.operational_view import render_heartbeat, render_resolved_alert
 
@@ -100,7 +101,7 @@ class PollMonitorsUseCase:
         self,
         now: datetime,
         servers_count: int,
-        alerts_count: int,
+        alerts: Sequence[Alert],
         published_count: int,
     ) -> None:
         if (
@@ -120,7 +121,7 @@ class PollMonitorsUseCase:
             self._last_heartbeat_start_date = today
             text = render_heartbeat(
                 servers_count=servers_count,
-                alerts_count=alerts_count,
+                alerts=alerts,
                 published_count=published_count,
                 window_start=start,
                 window_end=end,
@@ -132,7 +133,7 @@ class PollMonitorsUseCase:
             self._last_heartbeat_end_date = today
             text = render_heartbeat(
                 servers_count=servers_count,
-                alerts_count=alerts_count,
+                alerts=alerts,
                 published_count=published_count,
                 window_start=start,
                 window_end=end,
@@ -163,6 +164,8 @@ class PollMonitorsUseCase:
                 server=server,
                 target=target,
                 incident_id=incident_id,
+                display_incident_id=record.get("display_incident_id", ""),
+                environment=record.get("environment", ""),
                 resolved_at=now,
                 duration_minutes=duration_min,
                 timezone=self._filter_policy._timezone,
@@ -181,7 +184,7 @@ class PollMonitorsUseCase:
             self._alert_sink.publish(effective, fetched_at=now)
             if effective:
                 self._play_new_alert()
-            self._evaluate_heartbeat(now, len(servers), len(effective), len(effective))
+            self._evaluate_heartbeat(now, len(servers), effective, len(effective))
             return PollCycleResult(
                 servers_count=len(servers),
                 alerts_count=len(effective),
@@ -220,13 +223,15 @@ class PollMonitorsUseCase:
                 "server": alert.server,
                 "target": alert.canonical_workload(),
                 "incident_id": alert.incident_key(),
+                "display_incident_id": sla_incident_id(alert),
+                "environment": detect_environment(alert),
                 "thread_key": alert.thread_key(),
             }
             self._dispatch_ledger.confirm(fingerprint=fingerprint, now=now, meta=meta)
             claimed.append(alert)
         if claimed:
             self._play_new_alert()
-        self._evaluate_heartbeat(now, len(servers), len(effective), len(claimed))
+        self._evaluate_heartbeat(now, len(servers), effective, len(claimed))
         return PollCycleResult(
             servers_count=len(servers),
             alerts_count=len(effective),

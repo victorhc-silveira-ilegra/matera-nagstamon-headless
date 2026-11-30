@@ -64,7 +64,11 @@ def test_blast_radius_consolidates_over_threshold() -> None:
     assert consolidated.host == "node-01"
     assert consolidated.server == "core"
     assert consolidated.environment == "PRD"
-    assert "Falha simultanea de 7 servicos" in consolidated.status_text
+    assert consolidated.status_text == (
+        "Detectados 7 alertas simultâneos no host node-01. Serviços envolvidos: "
+        "Service_0, Service_1, Service_2, Service_3, Service_4 (+2 outros)"
+    )
+    assert consolidated.desc == "Correlação de 7 alertas simultâneos no host node-01"
     assert "(+2 outros)" in consolidated.status_text
     assert consolidated.starts_at == NOW - timedelta(minutes=6)
 

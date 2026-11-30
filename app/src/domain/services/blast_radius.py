@@ -32,7 +32,8 @@ def correlate_blast_radius(
         if len(services) > 5:
             summary_services += f" (+{len(services) - 5} outros)"
         status_text = (
-            f"Falha simultanea de {count} servicos no host {node}: {summary_services}"
+            f"Detectados {count} alertas simultâneos no host {node}. "
+            f"Serviços envolvidos: {summary_services}"
         )
         valid_starts = [a.starts_at for a in group if a.starts_at is not None]
         starts_at = min(valid_starts) if valid_starts else None
@@ -42,7 +43,7 @@ def correlate_blast_radius(
             severity=Severity("CRITICAL"),
             alertname="BlastRadiusDetected",
             app="Infrastructure",
-            desc=f"Blast radius: {count} incidentes simultaneos no host {node}",
+            desc=f"Correlação de {count} alertas simultâneos no host {node}",
             status_text=status_text,
             starts_at=starts_at,
             host=node,

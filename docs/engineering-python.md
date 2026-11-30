@@ -54,44 +54,41 @@ O serviço de filtragem reproduz fielmente as regras de descarte da interface gr
 ### 3.3 Projeção Canônica (`AlertViewService`)
 
 O formatador `domain/services/alert_view.py` usa o mesmo texto puro no terminal
-e no Google Chat, com títulos e rótulos em negrito. O alerta apresenta status e
-ambiente primeiro, seguidos de identificação, detalhes técnicos, linha do tempo
-e SLA. Os valores abaixo são exemplos; horários, fuso e classificação são
-calculados para cada alerta.
+e no Google Chat, com rótulos em negrito. Cada alerta tem um campo por linha,
+sem títulos de seção ou linhas vazias internas. Cliente, Status e Ambiente são
+sempre as três primeiras linhas. O cliente aparece com nome legível em caixa
+alta; o campo Monitor mantém o identificador técnico original.
 
 ```text
-*ALERTA DE MONITORAMENTO*
+*Cliente:* <NOME_LEGIVEL_EM_CAIXA_ALTA>
 *Status:* <STATUS_NORMALIZADO>
 *Ambiente:* <AMBIENTE>
-
-*IDENTIFICAÇÃO*
-*Cliente:* <NOME_DO_CLIENTE>
+*Monitor:* <NOME_TECNICO_ORIGINAL>
 *Serviço:* <NOME_DO_SERVICO>
 *Host:* <NOME_DO_HOST>
-
-*DETALHES DO ALERTA*
-<MENSAGEM_DO_ALARME>
-
-*LINHA DO TEMPO*
+*Detalhes:* <MENSAGEM_DO_ALARME>
 *Início do alarme:* <DD/MM/AAAA - HH:MM:SS>
 *Horário do envio:* <DD/MM/AAAA - HH:MM:SS>
 *Duração no Nagstamon:* <DURACAO_NAGSTAMON>
 *Fuso horário:* <FUSO_CONFIGURADO>
-
-*CRITICIDADE E SLA*
 *Criticidade SLA:* <CRITICIDADE_SLA>
 *Tempo decorrido (SLA):* <TEMPO_DECORRIDO_SLA>
-
-*ID do incidente:*
-<ID_INCIDENTE_SLA>
+*ID do incidente:* <ID_INCIDENTE_SLA>
 ```
 
-Os detalhes técnicos, o nome do serviço, o host e o ID do incidente não são
-abreviados nem reinterpretados. A sanitização de marcação nos valores preserva
-os negritos dos rótulos. O ID fica em linha própria para facilitar a cópia.
-`Tempo decorrido (SLA)` informa minutos inteiros desde o início do alarme até o
-ciclo, não tempo excedido após a carência. Múltiplos alertas mantêm blocos
-completos separados por uma linha em branco, ordenados por severidade.
+Os nomes de clientes são resolvidos por `domain/services/client_names.py`,
+conforme o [catálogo de clientes](clientes.md). Esse serviço puro não lê arquivos
+nem configurações locais. O catálogo distingue prefixos completos e permite o
+prefixo técnico `alertmanager-`. Nomes desconhecidos preservam o identificador
+completo em caixa alta. A alteração é visual: nomes dos monitores, IDs,
+fingerprints e chaves de thread não são modificados.
+
+Os detalhes técnicos, o nome do serviço, o host e o ID não são abreviados.
+A sanitização de marcação nos valores preserva os negritos dos rótulos.
+Quebras de linha embutidas nos valores são substituídas por espaços para manter
+o bloco compacto. `Tempo decorrido (SLA)` informa minutos inteiros desde o início
+do alarme até o ciclo, não tempo excedido após a carência. Múltiplos alertas
+mantêm blocos completos separados por uma linha em branco, ordenados por severidade.
 
 ## 4. Estratégia de Testes e Qualidade
 

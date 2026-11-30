@@ -38,6 +38,8 @@ Este documento descreve a topologia de diretórios, convenções de empacotament
 │   ├── README.md                          # Índice da documentação técnica
 │   ├── arquitetura.md                     # Especificação de arquitetura e políticas de negócio
 │   ├── structure.md                       # Estrutura do repositório (este documento)
+│   ├── mensagens.md                       # Catálogo dos textos publicados nos canais
+│   ├── clientes.md                        # Catálogo de nomes de clientes nos alertas
 │   ├── engineering-python.md              # Padrões de engenharia de software em Python
 │   ├── engineering-logging.md             # Padrões de observabilidade e logging semântico
 │   ├── infra-docker.md                    # Engenharia de contêineres e execução

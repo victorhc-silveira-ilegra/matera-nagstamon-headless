@@ -44,7 +44,7 @@ def test_heartbeat_reports_real_delivery_counts_with_sink_parity(
     def respond(request: httpx.Request) -> httpx.Response:
         text = json.loads(request.content)["text"]
         messages.append(text)
-        status = 503 if scenario == "failure" and "*Status:*" in text else 200
+        status = 503 if scenario == "failure" and "*Cliente:*" in text else 200
         return httpx.Response(status, json={"name": "spaces/AAA/messages/confirmed"})
 
     stdout = io.StringIO()
@@ -78,9 +78,11 @@ def test_heartbeat_reports_real_delivery_counts_with_sink_parity(
         dispatch_ledger=None if scenario == "dedup_disabled" else ledger,
     ).execute()
     heartbeat = messages[-1]
-    assert heartbeat.startswith("*STATUS DO MONITOR*\n")
+    assert heartbeat.startswith("*Status:* MONITORAMENTO EM EXECUÇÃO\n")
     assert "*Monitores configurados:* 1" in heartbeat
     assert "*Alertas elegíveis:* 1" in heartbeat
+    assert "*Clientes com alertas:* CORE" in heartbeat
+    assert not any(line.startswith("*Alerta ") for line in heartbeat.splitlines())
     assert f"*Alertas enviados neste ciclo:* {published_count}" in heartbeat
     assert result.claimed_count == published_count
     assert stdout.getvalue().endswith(f"\n{heartbeat}\n\n")

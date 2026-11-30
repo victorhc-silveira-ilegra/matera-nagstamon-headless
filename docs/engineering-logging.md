@@ -46,19 +46,16 @@ calculados a partir do ciclo, sem declarar ausência de incidentes nem sucesso d
 conectividade a partir de constantes ou da quantidade de configurações.
 
 ```text
-*STATUS DO MONITOR*
-Nagstamon Headless | Monitoramento em execução
-
-*Verificação:* 30/11/2026 - 15:37:06
+*Status:* MONITORAMENTO EM EXECUÇÃO
+*Aplicação:* Nagstamon Headless
+*Verificação:* 30/11/2026 - 16:11:02
 *Fuso horário:* America/Sao_Paulo
 *Janela de notificações:* 13:30 às 18:30
-
-*RESUMO DO CICLO*
 *Monitores configurados:* 95
 *Alertas elegíveis:* 3
 *Alertas enviados neste ciclo:* 0
-
-Alertas elegíveis atendem aos filtros e à carência SLA.
+*Critério:* Alertas após filtros e carência SLA.
+*Clientes com alertas:* COOPERCARD, MERCADO BITCOIN, TRAVELEX
 ```
 
 - **Monitores configurados**: quantidade de monitores habilitados no ciclo;
@@ -71,8 +68,50 @@ Alertas elegíveis atendem aos filtros e à carência SLA.
 - **Verificação e janela**: horário do ciclo e limites carregados da configuração,
   apresentados no fuso configurado; não são valores fixos do template.
 
+Clientes com alertas lista os nomes legíveis únicos em caixa alta e ordem
+alfabética, com base nos mesmos alertas efetivos usados na contagem de elegíveis,
+após filtros e correlação e antes da deduplicação. Clientes com alertas já
+enviados continuam na lista mesmo quando o total de novos envios é zero.
+Sem alertas elegíveis, o campo informa Nenhum. O status não lista serviços,
+hosts ou alertas individuais; esses detalhes pertencem às mensagens de incidente.
+
 A emissão mantém a periodicidade existente no início e no fim da janela; não
 há mensagens de status adicionais a cada ciclo ocioso.
+
+## Mensagem de resolução
+
+A resolução mantém cliente em caixa alta, status e ambiente nas três primeiras
+linhas, rótulos em negrito e um campo por linha, sem separadores internos.
+
+```text
+*Cliente:* TRAVELEX
+*Status:* RESOLVIDO
+*Ambiente:* HML
+*Monitor:* travelex-hml-mp-s
+*Alvo:* backoffice_tomcat
+*Detalhes:* Alerta ausente na coleta atual do monitor.
+*Resolução detectada em:* 30/11/2026 - 16:11:02
+*Tempo desde o envio do alerta:* 1 minuto
+*Fuso horário:* America/Sao_Paulo
+*ID do incidente:* <ID_EXIBIDO_NO_ALERTA_ORIGINAL>
+```
+
+O horário informa quando o ciclo detectou a ausência do alerta. O intervalo é
+calculado a partir do envio registrado no ledger, não do início do alarme.
+Valores ausentes ou negativos aparecem como `--`; zero minutos aparece como
+`menos de 1 minuto`; um minuto usa singular e os demais usam plural.
+Novos envios guardam também o identificador exibido ao usuário, reutilizado na
+resolução sob o rótulo ID do incidente. Registros anteriores sem esse dado usam
+Referência do registro para a chave interna, com separadores NUL convertidos em
+barras apenas para exibição. Fingerprint, chave interna e thread permanecem
+intactos. O alvo pode ser um host ou uma aplicação normalizada; por isso o rótulo
+é Alvo.
+
+O ambiente exibido no envio também é preservado nos metadados de novos alertas
+e reutilizado na resolução. Registros anteriores sem esse metadado usam a
+inferência pelo monitor e alvo; a ausência de informação permanece como `--`.
+
+O [catálogo de mensagens](mensagens.md) documenta todos os caminhos de publicação.
 
 ## 4. Gestão de Logs em Disco (Daily Tee)
 

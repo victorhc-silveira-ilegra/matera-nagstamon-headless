@@ -192,12 +192,14 @@ def test_use_case_resolved_notifications() -> None:
     result = use_case.execute()
     assert result.claimed_count == 0
     assert len(sink.texts) == 3
-    assert "[RESOLVIDO] core / order-api normalizado após 34 minutos." in sink.texts[0]
-    assert "Horário da resolução: " in sink.texts[0]
+    assert "*Alvo:* order-api" in sink.texts[0]
+    assert "*Tempo desde o envio do alerta:* 34 minutos" in sink.texts[0]
+    assert "*Resolução detectada em:* " in sink.texts[0]
     assert sink.thread_keys[0] == "core:k8s:order-api"
 
-    assert "[RESOLVIDO] core / pay-api normalizado." in sink.texts[1]
-    assert "Horário da resolução: " in sink.texts[1]
+    assert "*Alvo:* pay-api" in sink.texts[1]
+    assert "*Tempo desde o envio do alerta:* --" in sink.texts[1]
+    assert "*Resolução detectada em:* " in sink.texts[1]
     assert sink.thread_keys[1] == "core:k8s:pay-api"
 
 
@@ -222,7 +224,7 @@ def test_use_case_heartbeat_window_start_and_end() -> None:
     )
     use_case.execute()
     assert len(sink.texts) == 1
-    assert "*STATUS DO MONITOR*" in sink.texts[0]
+    assert "*Status:* MONITORAMENTO EM EXECUÇÃO" in sink.texts[0]
     assert "*Monitores configurados:* 1" in sink.texts[0]
     assert "*Alertas elegíveis:* 0" in sink.texts[0]
     assert "*Alertas enviados neste ciclo:* 0" in sink.texts[0]
@@ -234,7 +236,7 @@ def test_use_case_heartbeat_window_start_and_end() -> None:
     clock.current = datetime(2026, 8, 14, 18, 5, 0, tzinfo=SP_TZ)
     use_case.execute()
     assert len(sink.texts) == 2
-    assert "*STATUS DO MONITOR*" in sink.texts[1]
+    assert "*Status:* MONITORAMENTO EM EXECUÇÃO" in sink.texts[1]
     assert "🟢" not in sink.texts[1]
 
 

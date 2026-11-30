@@ -10,3 +10,6 @@
 - [engineering-logging.md](engineering-logging.md): Padrões de observabilidade, catálogo canônico de eventos, sanitização e separação de canais de log.
 - [infra-docker.md](infra-docker.md): Especificações de infraestrutura, Dockerfile multi-stage, rede do host e rotação de logs.
 - [devops.md](devops.md): Matriz de automação CI/CD (5 estágios determinísticos), git hooks e release semântica.
+
+- [clientes.md](clientes.md): Catálogo de nomes legíveis e regras de identificação dos clientes nos alertas.
+- [mensagens.md](mensagens.md): Catálogo completo de mensagens do Google Chat, templates compactos, resoluções e status operacional.

@@ -125,7 +125,7 @@ def test_render_empty_and_singular() -> None:
     empty = render_effective_alerts([], FETCHED, DISPLAY_TIMEZONE)
     assert empty == ""
     one = render_effective_alerts([_alert()], FETCHED, DISPLAY_TIMEZONE)
-    assert one.startswith("*ALERTA DE MONITORAMENTO*\n*Status:*")
+    assert one.startswith("*Cliente:* CORE\n*Status:* CRITICAL\n*Ambiente:* PRD")
     assert "alerta efetivo" not in one
 
 
@@ -137,17 +137,17 @@ def test_render_card_fields_and_wrap() -> None:
         DISPLAY_TIMEZONE,
     )
     assert _row("Status", "CRITICAL") in text
-    assert _row("Cliente", "core") in text
+    assert _row("Cliente", "CORE") in text
     assert _row("Host", "db01.prod") in text
     assert _row("Serviço", "DiskFull") in text
     assert _row("Ambiente", "PRD") in text
     assert _row("Duração no Nagstamon", "--") in text
     assert _row("Horário do envio", "14/08/2026 - 14:00:00") in text
     assert _row("Início do alarme", "--") in text
-    assert "*DETALHES DO ALERTA*\ninode usage high" in text
+    assert "*Detalhes:* inode usage high" in text
     assert _row("Criticidade SLA", "Muito Crítico (Carência: 10m)") in text
     assert _row("Tempo decorrido (SLA)", "--") in text
-    assert "*ID do incidente:*\ncore/DiskFull/db01.prod" in text
+    assert "*ID do incidente:* core/DiskFull/db01.prod" in text
 
 
 def test_render_started_duration_and_sort() -> None:
@@ -190,7 +190,7 @@ def test_render_default_timezone_and_placeholders() -> None:
         [_alert(alertname="NagiosAlert", host="", app="CGI Service", server="svr")],
         naive,
     )
-    assert text.startswith("*ALERTA DE MONITORAMENTO*\n" + _row("Status", "CRITICAL"))
+    assert text.startswith("*Cliente:* SVR\n" + _row("Status", "CRITICAL"))
     assert _row("Host", "--") in text
     assert _row("Serviço", "--") in text
     assert _row("Ambiente", "--") in text
