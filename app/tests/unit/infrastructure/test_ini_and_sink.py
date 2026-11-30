@@ -194,16 +194,16 @@ def test_stdout_sink_prints_alerts(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level("INFO"):
         sink.publish([alert], fetched_at=fetched_at)
     text = stream.getvalue()
-    assert text.startswith("\n*Status:*")
+    assert text.startswith("\n*ALERTA DE MONITORAMENTO*\n*Status:*")
     assert text.endswith("\n\n")
     assert "*#1" not in text
     assert "*Status:*" in text
     assert "CRITICAL" in text
-    assert "*Client:*" in text
+    assert "*Cliente:*" in text
     assert "core-very-long-server-name-exceeds-limit" in text
     assert "*Host:*" in text
     assert "db01.prod" in text
-    assert "*Service:*" in text
+    assert "*Serviço:*" in text
     assert "DiskFull" in text
     assert "*Ambiente:*" in text
     assert "PRD" in text
@@ -213,11 +213,11 @@ def test_stdout_sink_prints_alerts(caplog: pytest.LogCaptureFixture) -> None:
     assert "13/08/2026 - 09:00:00" in text
     assert "*Início do alarme:*" in text
     assert "13/08/2026 - 07:00:00" in text
-    assert "*Status information:*" in text
+    assert "*DETALHES DO ALERTA*" in text
     assert "filesystem /var is 95 percent full" in text
     assert "*Criticidade SLA:*" in text
     assert "*Tempo decorrido (SLA):*" in text
-    assert "*ID do Incidente (SLA):*" in text
+    assert "*ID do incidente:*" in text
     assert any(
         getattr(record, "semantic", {}).get("event") == POLL_SINK_PUBLISHED
         for record in caplog.records

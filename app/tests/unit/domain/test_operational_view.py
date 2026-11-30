@@ -1,7 +1,9 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time
 from zoneinfo import ZoneInfo
+
+import pytest
 
 from domain.services.operational_view import render_heartbeat, render_resolved_alert
 
@@ -36,12 +38,29 @@ def test_render_resolved_alert_without_duration() -> None:
     assert "Horário da resolução: 14/08/2026 - 14:30:00" in text
 
 
-def test_render_heartbeat() -> None:
+@pytest.mark.parametrize("timezone", [SP_TZ, None])
+def test_render_heartbeat(timezone: ZoneInfo | None) -> None:
     text = render_heartbeat(
-        servers_count=96,
+        servers_count=95,
+        alerts_count=3,
+        published_count=1,
+        window_start=time(13, 30),
+        window_end=time(18, 30),
         checked_at=NOW,
-        timezone=SP_TZ,
+        timezone=timezone,
     )
-    assert "*STATUS DO MONITOR* (14/08/2026 - 14:30:00)" in text
-    assert "🟢" not in text
-    assert "96 servidores monitorados com sucesso" in text
+    assert text == (
+        "*STATUS DO MONITOR*\n"
+        "Nagstamon Headless | Monitoramento em execução\n"
+        "\n"
+        "*Verificação:* 14/08/2026 - 14:30:00\n"
+        "*Fuso horário:* America/Sao_Paulo\n"
+        "*Janela de notificações:* 13:30 às 18:30\n"
+        "\n"
+        "*RESUMO DO CICLO*\n"
+        "*Monitores configurados:* 95\n"
+        "*Alertas elegíveis:* 3\n"
+        "*Alertas enviados neste ciclo:* 1\n"
+        "\n"
+        "Alertas elegíveis atendem aos filtros e à carência SLA."
+    )

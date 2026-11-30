@@ -53,22 +53,45 @@ O serviço de filtragem reproduz fielmente as regras de descarte da interface gr
 
 ### 3.3 Projeção Canônica (`AlertViewService`)
 
-O formatador unificado `AlertViewService` projeta o alarme no padrão canônico de pares chave-valor em markdown limpo, sem caracteres de controle não padronizados:
+O formatador `domain/services/alert_view.py` usa o mesmo texto puro no terminal
+e no Google Chat, com títulos e rótulos em negrito. O alerta apresenta status e
+ambiente primeiro, seguidos de identificação, detalhes técnicos, linha do tempo
+e SLA. Os valores abaixo são exemplos; horários, fuso e classificação são
+calculados para cada alerta.
 
 ```text
-*Status:* CRITICAL
-*Client:* inbursa-alertmanager-mip-prd
-*Host:* app-servicos-prd-01
-*Service:* HighErrorRate5xx
-*Ambiente:* PRD
-*Duração no Nagstamon:* 18m
-*Horário do envio:* 09/11/2026 15:30:00
-*Início do alarme:* 09/11/2026 15:12:00
-*Status information:* HTTP 5xx rate exceeded 5% threshold over 5m window
-*Criticidade SLA:* Muito Crítico (10m)
-*Tempo decorrido (SLA):* 8m
-*ID do Incidente (SLA):* inbursa-alertmanager-mip-prd/HighErrorRate5xx/app-servicos-prd-01
+*ALERTA DE MONITORAMENTO*
+*Status:* <STATUS_NORMALIZADO>
+*Ambiente:* <AMBIENTE>
+
+*IDENTIFICAÇÃO*
+*Cliente:* <NOME_DO_CLIENTE>
+*Serviço:* <NOME_DO_SERVICO>
+*Host:* <NOME_DO_HOST>
+
+*DETALHES DO ALERTA*
+<MENSAGEM_DO_ALARME>
+
+*LINHA DO TEMPO*
+*Início do alarme:* <DD/MM/AAAA - HH:MM:SS>
+*Horário do envio:* <DD/MM/AAAA - HH:MM:SS>
+*Duração no Nagstamon:* <DURACAO_NAGSTAMON>
+*Fuso horário:* <FUSO_CONFIGURADO>
+
+*CRITICIDADE E SLA*
+*Criticidade SLA:* <CRITICIDADE_SLA>
+*Tempo decorrido (SLA):* <TEMPO_DECORRIDO_SLA>
+
+*ID do incidente:*
+<ID_INCIDENTE_SLA>
 ```
+
+Os detalhes técnicos, o nome do serviço, o host e o ID do incidente não são
+abreviados nem reinterpretados. A sanitização de marcação nos valores preserva
+os negritos dos rótulos. O ID fica em linha própria para facilitar a cópia.
+`Tempo decorrido (SLA)` informa minutos inteiros desde o início do alarme até o
+ciclo, não tempo excedido após a carência. Múltiplos alertas mantêm blocos
+completos separados por uma linha em branco, ordenados por severidade.
 
 ## 4. Estratégia de Testes e Qualidade
 

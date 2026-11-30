@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
 from domain.services.alert_view import (
@@ -36,14 +36,27 @@ def render_resolved_alert(
 def render_heartbeat(
     *,
     servers_count: int,
+    alerts_count: int,
+    published_count: int,
+    window_start: time,
+    window_end: time,
     checked_at: datetime,
     timezone: ZoneInfo | None = None,
 ) -> str:
     zone = timezone or DISPLAY_TIMEZONE
     clock_str = format_clock_time(checked_at, zone)
     return (
-        f"*STATUS DO MONITOR* ({clock_str})\n"
-        f"Nagstamon Headless ativo e operacional. "
-        f"{servers_count} servidores monitorados com sucesso, "
-        "0 incidentes pendentes."
+        "*STATUS DO MONITOR*\n"
+        "Nagstamon Headless | Monitoramento em execução\n"
+        "\n"
+        f"*Verificação:* {clock_str}\n"
+        f"*Fuso horário:* {zone.key}\n"
+        f"*Janela de notificações:* {window_start:%H:%M} às {window_end:%H:%M}\n"
+        "\n"
+        "*RESUMO DO CICLO*\n"
+        f"*Monitores configurados:* {servers_count}\n"
+        f"*Alertas elegíveis:* {alerts_count}\n"
+        f"*Alertas enviados neste ciclo:* {published_count}\n"
+        "\n"
+        "Alertas elegíveis atendem aos filtros e à carência SLA."
     )

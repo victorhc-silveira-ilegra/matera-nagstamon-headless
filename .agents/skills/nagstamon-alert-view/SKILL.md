@@ -18,29 +18,38 @@ Esta habilidade orienta a implementação, manutenção e teste da renderizaçã
 Cada alerta formatado deve seguir rigorosamente a seguinte estrutura de campos:
 
 ```text
+*ALERTA DE MONITORAMENTO*
 *Status:* <STATUS_NORMALIZADO>
-*Client:* <NOME_DO_CLIENTE>
-*Host:* <NOME_DO_HOST>
-*Service:* <NOME_DO_SERVICO>
 *Ambiente:* <AMBIENTE>
+
+*IDENTIFICAÇÃO*
+*Cliente:* <NOME_DO_CLIENTE>
+*Serviço:* <NOME_DO_SERVICO>
+*Host:* <NOME_DO_HOST>
+
+*DETALHES DO ALERTA*
+<MENSAGEM_DO_ALARME>
+
+*LINHA DO TEMPO*
+*Início do alarme:* <DD/MM/AAAA - HH:MM:SS>
+*Horário do envio:* <DD/MM/AAAA - HH:MM:SS>
 *Duração no Nagstamon:* <DURACAO_NAGSTAMON>
-*Horário do envio:* <DD/MM/AAAA HH:MM:SS>
-*Início do alarme:* <DD/MM/AAAA HH:MM:SS>
-*Status information:* <MENSAGEM_DO_ALARME>
+*Fuso horário:* <FUSO_CONFIGURADO>
+
+*CRITICIDADE E SLA*
 *Criticidade SLA:* <CRITICIDADE_SLA>
 *Tempo decorrido (SLA):* <TEMPO_DECORRIDO_SLA>
-*ID do Incidente (SLA):* <ID_INCIDENTE_SLA>
+
+*ID do incidente:*
+<ID_INCIDENTE_SLA>
 ```
 
-Entre múltiplos alertas em um mesmo ciclo de publicação, utiliza-se como delimitador canônico:
-
-```text
----
-```
+Entre múltiplos alertas, uma linha em branco separa os blocos completos.
+O ID e os detalhes técnicos são preservados sem abreviação ou interpretação.
 
 ## Extração e Mapeamento de Metadados
 
-1. **Client / Servidor**: Extraído do nome do servidor (`server_name`), normalizando prefixos e identificadores de clientes cadastrados.
+1. **Cliente / Servidor**: Extraído do nome do servidor (`server_name`), normalizando prefixos e identificadores de clientes cadastrados.
 2. **Ambiente**: Inferido a partir do hostname, monitor host ou tags (`PRD`, `HML`, `DEV`, `SBM`, `LEGADOS`).
 3. **Início do Alarme**:
    - `starts_at` nativo (Alertmanager RFC 3339).
@@ -48,5 +57,5 @@ Entre múltiplos alertas em um mesmo ciclo de publicação, utiliza-se como deli
    - Se indeterminado: o alerta deve ser descartado pelo filtro de carência e jamais emitido no snapshot.
 4. **Criticidade SLA e Prazos**:
    - Mapeada segundo a tabela operacional de severidades e serviços.
-   - `Tempo decorrido (SLA)` calcula a diferença entre `now` e o instante de disparo de carência.
+   - `Tempo decorrido (SLA)` apresenta os minutos inteiros decorridos desde o início do alarme até o ciclo; não representa tempo excedido após a carência.
    - `ID do Incidente (SLA)` projeta identificador estável para abertura e correlação de chamados.

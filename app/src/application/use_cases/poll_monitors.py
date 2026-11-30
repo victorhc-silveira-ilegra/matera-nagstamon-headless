@@ -96,7 +96,13 @@ class PollMonitorsUseCase:
         if self._alert_sound is not None:
             self._alert_sound.play_new_alert()
 
-    def _evaluate_heartbeat(self, now: datetime, servers_count: int) -> None:
+    def _evaluate_heartbeat(
+        self,
+        now: datetime,
+        servers_count: int,
+        alerts_count: int,
+        published_count: int,
+    ) -> None:
         if (
             not self._heartbeat_enabled
             or not self._filter_policy._window_enabled
@@ -114,6 +120,10 @@ class PollMonitorsUseCase:
             self._last_heartbeat_start_date = today
             text = render_heartbeat(
                 servers_count=servers_count,
+                alerts_count=alerts_count,
+                published_count=published_count,
+                window_start=start,
+                window_end=end,
                 checked_at=now,
                 timezone=self._filter_policy._timezone,
             )
@@ -122,6 +132,10 @@ class PollMonitorsUseCase:
             self._last_heartbeat_end_date = today
             text = render_heartbeat(
                 servers_count=servers_count,
+                alerts_count=alerts_count,
+                published_count=published_count,
+                window_start=start,
+                window_end=end,
                 checked_at=now,
                 timezone=self._filter_policy._timezone,
             )
@@ -167,7 +181,7 @@ class PollMonitorsUseCase:
             self._alert_sink.publish(effective, fetched_at=now)
             if effective:
                 self._play_new_alert()
-            self._evaluate_heartbeat(now, len(servers))
+            self._evaluate_heartbeat(now, len(servers), len(effective), len(effective))
             return PollCycleResult(
                 servers_count=len(servers),
                 alerts_count=len(effective),
@@ -212,7 +226,7 @@ class PollMonitorsUseCase:
             claimed.append(alert)
         if claimed:
             self._play_new_alert()
-        self._evaluate_heartbeat(now, len(servers))
+        self._evaluate_heartbeat(now, len(servers), len(effective), len(claimed))
         return PollCycleResult(
             servers_count=len(servers),
             alerts_count=len(effective),

@@ -226,15 +226,25 @@ def render_alert_card(
     )
     return "\n".join(
         [
+            "*ALERTA DE MONITORAMENTO*",
             _labeled("Status", alert.severity.value),
-            _labeled("Client", display_value(alert.server)),
-            _labeled("Host", host_value(alert)),
-            _labeled("Service", display_value(alert.alertname)),
             _labeled("Ambiente", detect_environment(alert)),
-            _labeled("Duração no Nagstamon", duration),
-            _labeled("Horário do envio", sent_clock),
+            "",
+            "*IDENTIFICAÇÃO*",
+            _labeled("Cliente", display_value(alert.server)),
+            _labeled("Serviço", display_value(alert.alertname)),
+            _labeled("Host", host_value(alert)),
+            "",
+            "*DETALHES DO ALERTA*",
+            _markup_value(status_information(alert)),
+            "",
+            "*LINHA DO TEMPO*",
             _labeled("Início do alarme", alarm_start),
-            _labeled("Status information", status_information(alert)),
+            _labeled("Horário do envio", sent_clock),
+            _labeled("Duração no Nagstamon", duration),
+            _labeled("Fuso horário", timezone.key),
+            "",
+            "*CRITICIDADE E SLA*",
             _labeled("Criticidade SLA", sla_criticality(alert)),
             _labeled(
                 "Tempo decorrido (SLA)",
@@ -244,7 +254,9 @@ def render_alert_card(
                     fetched_at=fetched_at,
                 ),
             ),
-            _labeled("ID do Incidente (SLA)", sla_incident_id(alert)),
+            "",
+            "*ID do incidente:*",
+            _markup_value(sla_incident_id(alert)),
         ]
     )
 

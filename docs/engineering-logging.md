@@ -39,6 +39,41 @@ Diretrizes e especificações técnicas de observabilidade e emissão de logs es
 | `monitor.ping.finished` | INFO | `presentation/cli/ping` | Conclusão do diagnóstico com balanço de conectividade |
 | `monitor.ping.failed` | WARNING | `presentation/cli/ping` | Servidor inacessível durante o probe pontual |
 
+## Mensagem de status operacional
+
+O heartbeat usa o mesmo texto puro no terminal e no Google Chat. Os campos são
+calculados a partir do ciclo, sem declarar ausência de incidentes nem sucesso de
+conectividade a partir de constantes ou da quantidade de configurações.
+
+```text
+*STATUS DO MONITOR*
+Nagstamon Headless | Monitoramento em execução
+
+*Verificação:* 30/11/2026 - 15:37:06
+*Fuso horário:* America/Sao_Paulo
+*Janela de notificações:* 13:30 às 18:30
+
+*RESUMO DO CICLO*
+*Monitores configurados:* 95
+*Alertas elegíveis:* 3
+*Alertas enviados neste ciclo:* 0
+
+Alertas elegíveis atendem aos filtros e à carência SLA.
+```
+
+- **Monitores configurados**: quantidade de monitores habilitados no ciclo;
+  não representa uma contagem de consultas bem-sucedidas.
+- **Alertas elegíveis**: quantidade após filtros, carência e correlação,
+  antes da deduplicação. Não inclui alertas ainda em carência ou suprimidos.
+- **Alertas enviados neste ciclo**: quantidade de alertas cuja publicação nos
+  canais configurados terminou com sucesso. Duplicatas e envios com falha não
+  aumentam esse total. Heartbeat e mensagens de resolução não entram na contagem.
+- **Verificação e janela**: horário do ciclo e limites carregados da configuração,
+  apresentados no fuso configurado; não são valores fixos do template.
+
+A emissão mantém a periodicidade existente no início e no fim da janela; não
+há mensagens de status adicionais a cada ciclo ocioso.
+
 ## 4. Gestão de Logs em Disco (Daily Tee)
 
 Uma resposta HTTP 2xx só confirma a publicação quando o JSON contém `name` no

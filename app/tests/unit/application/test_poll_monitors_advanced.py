@@ -223,7 +223,10 @@ def test_use_case_heartbeat_window_start_and_end() -> None:
     use_case.execute()
     assert len(sink.texts) == 1
     assert "*STATUS DO MONITOR*" in sink.texts[0]
-    assert "🟢" not in sink.texts[0]
+    assert "*Monitores configurados:* 1" in sink.texts[0]
+    assert "*Alertas elegíveis:* 0" in sink.texts[0]
+    assert "*Alertas enviados neste ciclo:* 0" in sink.texts[0]
+    assert "*Janela de notificações:* 13:30 às 18:00" in sink.texts[0]
 
     use_case.execute()
     assert len(sink.texts) == 1
