@@ -20,13 +20,13 @@ runs:
     - name: Instalar actionlint
       shell: bash
       run: |
-        curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash
+        curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash
         sudo mv actionlint /usr/local/bin/actionlint
     - name: Instalar Gitleaks
       shell: bash
       run: |
         GITLEAKS_VERSION="8.24.2"
-        curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+        curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
         tar -xzf /tmp/gitleaks.tar.gz -C /tmp
         sudo mv /tmp/gitleaks /usr/local/bin/gitleaks
     - name: GitHub | Lint

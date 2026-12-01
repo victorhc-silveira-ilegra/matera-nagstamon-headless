@@ -21,7 +21,7 @@ runs:
       shell: bash
       run: |
         GITLEAKS_VERSION="8.24.2"
-        curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+        curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
         tar -xzf /tmp/gitleaks.tar.gz -C /tmp
         sudo mv /tmp/gitleaks /usr/local/bin/gitleaks
     - name: Python | Lint
