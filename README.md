@@ -1,15 +1,15 @@
 # Nagstamon Headless
 
-[![CI](https://github.com/victorhc-silveira-ilegra/matera-nagstamon-headless/actions/workflows/ci.yml/badge.svg)](https://github.com/victorhc-silveira-ilegra/matera-nagstamon-headless/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/victorhc-silveira-ilegra/matera-nagstamon-headless?display_name=tag&sort=semver)](https://github.com/victorhc-silveira-ilegra/matera-nagstamon-headless/releases)
-[![Python](https://img.shields.io/badge/python-3.11%2B-blue?logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](app/pyproject.toml)
-[![Ruff](https://img.shields.io/badge/linter-ruff-D7FF64?logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
-[![mypy](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
-[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://pre-commit.com/)
-[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/)
-[![Semantic Release](https://img.shields.io/badge/release-semantic--release-e10079?logo=semantic-release&logoColor=white)](https://semantic-release.gitbook.io/)
-[![Architecture](https://img.shields.io/badge/architecture-hexagonal%20%2F%20DDD-0A66C2)](docs/arquitetura.md)
+[![CI](https://img.shields.io/github/actions/workflow/status/victorhc-silveira-ilegra/matera-nagstamon-headless/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/victorhc-silveira-ilegra/matera-nagstamon-headless/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/victorhc-silveira-ilegra/matera-nagstamon-headless?display_name=tag&sort=semver&style=for-the-badge)](https://github.com/victorhc-silveira-ilegra/matera-nagstamon-headless/releases)
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue?logo=python&logoColor=white&style=for-the-badge)](https://www.python.org/downloads/)
+[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen?style=for-the-badge)](app/pyproject.toml)
+[![Ruff](https://img.shields.io/badge/linter-ruff-D7FF64?logo=ruff&logoColor=black&style=for-the-badge)](https://docs.astral.sh/ruff/)
+[![mypy](https://img.shields.io/badge/mypy-strict-blue?style=for-the-badge)](https://mypy-lang.org/)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white&style=for-the-badge)](https://pre-commit.com/)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow?logo=conventionalcommits&logoColor=white&style=for-the-badge)](https://www.conventionalcommits.org/)
+[![Semantic Release](https://img.shields.io/badge/release-semantic--release-e10079?logo=semantic-release&logoColor=white&style=for-the-badge)](https://semantic-release.gitbook.io/)
+[![Architecture](https://img.shields.io/badge/architecture-hexagonal%20%2F%20DDD-0A66C2?style=for-the-badge)](docs/arquitetura.md)
 
 Daemon autônomo headless projetado para consultar múltiplos servidores de monitoramento (Prometheus Alertmanager e Nagios CGI), aplicar filtros determinísticos de ruído (reconhecimento/ack, carência de hold-down por criticidade SLA, filtragem por janela temporal e dias úteis) e consolidar os **alertas efetivos** em snapshot unificado de texto puro para o terminal (`stdout`) e publicação no Google Chat.
 
