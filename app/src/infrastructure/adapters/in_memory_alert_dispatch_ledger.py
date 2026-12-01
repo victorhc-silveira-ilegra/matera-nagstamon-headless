@@ -15,11 +15,14 @@ class InMemoryAlertDispatchLedger:
         fingerprint: str,
         now: datetime,
         window_minutes: int,
+        started_at: datetime | None = None,
     ) -> bool:
         _ = window_minutes
         with self._lock:
             claimed_at = self._claims.get(fingerprint)
-            if claimed_at is not None:
+            if claimed_at is not None and (
+                started_at is None or started_at <= claimed_at + timedelta(seconds=60)
+            ):
                 return False
             self._claims[fingerprint] = now
             return True

@@ -102,6 +102,7 @@ class FileAlertDispatchLedger:
         fingerprint: str,
         now: datetime,
         window_minutes: int,
+        started_at: datetime | None = None,
     ) -> bool:
         _ = window_minutes
         with self._exclusive():
@@ -109,8 +110,16 @@ class FileAlertDispatchLedger:
                 self._load(),
                 now=now,
             )
-            if fingerprint in records:
-                return False
+            existing = records.get(fingerprint)
+            if existing is not None:
+                sent_at = _parse_at(existing.get("at"))
+                if (
+                    existing.get("status") != STATUS_SENT
+                    or started_at is None
+                    or sent_at is None
+                    or started_at <= sent_at + timedelta(seconds=60)
+                ):
+                    return False
             records[fingerprint] = {
                 "status": STATUS_PENDING,
                 "at": now.isoformat(),

@@ -220,3 +220,30 @@ def test_file_ledger_resolved_alerts_transition_and_meta(tmp_path: Path) -> None
         polled_servers=frozenset({"core"}),
     )
     assert subsequent == []
+
+
+def test_file_ledger_reclaims_sent_entry_when_new_incident_started_later(
+    tmp_path: Path,
+) -> None:
+    ledger = _ledger(tmp_path)
+    assert ledger.try_claim(fingerprint="f1", now=NOW, window_minutes=30) is True
+    ledger.confirm(fingerprint="f1", now=NOW)
+    later = NOW + timedelta(days=5)
+    assert (
+        ledger.try_claim(
+            fingerprint="f1",
+            now=later,
+            window_minutes=30,
+            started_at=NOW + timedelta(seconds=30),
+        )
+        is False
+    )
+    assert (
+        ledger.try_claim(
+            fingerprint="f1",
+            now=later,
+            window_minutes=30,
+            started_at=later - timedelta(minutes=10),
+        )
+        is True
+    )

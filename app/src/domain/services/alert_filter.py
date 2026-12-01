@@ -155,7 +155,7 @@ class AlertFilterPolicy:
             return False
         return self._window_start <= local.time() <= self._window_end
 
-    def _start_instant(self, alert: Alert, now: datetime) -> datetime | None:
+    def start_instant(self, alert: Alert, now: datetime) -> datetime | None:
         if alert.starts_at is not None:
             return _aware(alert.starts_at)
         parsed = parse_duration_seconds(alert.duration_str)
@@ -207,7 +207,7 @@ class AlertFilterPolicy:
             return True
         if alert.silenced_by or alert.inhibited_by:
             return True
-        start = self._start_instant(alert, now)
+        start = self.start_instant(alert, now)
         if start is None:
             return True
         if (

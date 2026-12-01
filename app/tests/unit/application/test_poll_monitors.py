@@ -92,9 +92,14 @@ class FakeLedger:
         self.resolved_to_return: list[dict[str, str]] = []
 
     def try_claim(
-        self, *, fingerprint: str, now: datetime, window_minutes: int
+        self,
+        *,
+        fingerprint: str,
+        now: datetime,
+        window_minutes: int,
+        started_at: datetime | None = None,
     ) -> bool:
-        _ = window_minutes
+        _ = (window_minutes, started_at)
         claimed_at = self.claims.get(fingerprint)
         if claimed_at is not None:
             return False

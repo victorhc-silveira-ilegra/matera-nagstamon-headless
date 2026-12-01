@@ -71,9 +71,14 @@ class FakeAdvancedLedger:
         self.claims: set[str] = set()
 
     def try_claim(
-        self, *, fingerprint: str, now: datetime, window_minutes: int
+        self,
+        *,
+        fingerprint: str,
+        now: datetime,
+        window_minutes: int,
+        started_at: datetime | None = None,
     ) -> bool:
-        _ = (now, window_minutes)
+        _ = (now, window_minutes, started_at)
         if fingerprint in self.claims:
             return False
         self.claims.add(fingerprint)

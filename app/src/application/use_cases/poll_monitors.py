@@ -209,13 +209,13 @@ class PollMonitorsUseCase:
                 fingerprint=fingerprint,
                 now=now,
                 window_minutes=self._dedup_window_minutes,
+                started_at=self._filter_policy.start_instant(alert, now),
             ):
                 skipped += 1
                 continue
+            thread_key = f"{alert.thread_key()}:{int(now.timestamp())}"[:400]
             try:
-                self._alert_sink.publish(
-                    [alert], fetched_at=now, thread_key=alert.thread_key()
-                )
+                self._alert_sink.publish([alert], fetched_at=now, thread_key=thread_key)
             except Exception:
                 self._dispatch_ledger.release(fingerprint=fingerprint)
                 continue
@@ -225,7 +225,7 @@ class PollMonitorsUseCase:
                 "incident_id": alert.incident_key(),
                 "display_incident_id": sla_incident_id(alert),
                 "environment": detect_environment(alert),
-                "thread_key": alert.thread_key(),
+                "thread_key": thread_key,
             }
             self._dispatch_ledger.confirm(fingerprint=fingerprint, now=now, meta=meta)
             claimed.append(alert)

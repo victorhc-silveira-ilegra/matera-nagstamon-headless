@@ -92,3 +92,27 @@ def test_memory_ledger_reconcile_active_expires_resolved() -> None:
     assert (
         ledger.try_claim(fingerprint="resolved", now=later, window_minutes=30) is True
     )
+
+
+def test_memory_ledger_reclaims_when_new_incident_started_later() -> None:
+    ledger = InMemoryAlertDispatchLedger()
+    assert ledger.try_claim(fingerprint="f1", now=NOW, window_minutes=30) is True
+    later = NOW + timedelta(days=2)
+    assert (
+        ledger.try_claim(
+            fingerprint="f1",
+            now=later,
+            window_minutes=30,
+            started_at=NOW + timedelta(seconds=30),
+        )
+        is False
+    )
+    assert (
+        ledger.try_claim(
+            fingerprint="f1",
+            now=later,
+            window_minutes=30,
+            started_at=later - timedelta(minutes=10),
+        )
+        is True
+    )

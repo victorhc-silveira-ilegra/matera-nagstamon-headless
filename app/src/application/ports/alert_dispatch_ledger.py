@@ -11,6 +11,7 @@ class AlertDispatchLedgerPort(Protocol):
         fingerprint: str,
         now: datetime,
         window_minutes: int,
+        started_at: datetime | None = None,
     ) -> bool: ...
 
     def confirm(
