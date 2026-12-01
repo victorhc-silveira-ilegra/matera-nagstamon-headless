@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.20.4](https://github.com/victorhc-silveira-ilegra/matera-nagstamon-headless/compare/v1.20.3...v1.20.4) (2026-12-01)
+
+### Bug Fixes
+
+* evita bloqueio por incidentes antigos no ledger e isola thread por envio ([d637038](https://github.com/victorhc-silveira-ilegra/matera-nagstamon-headless/commit/d637038585bed25baac1a92daa4ae4c8a824e372))
+
 ## [1.20.3](https://github.com/victorhc-silveira-ilegra/matera-nagstamon-headless/compare/v1.20.2...v1.20.3) (2026-11-30)
 
 ### Bug Fixes
