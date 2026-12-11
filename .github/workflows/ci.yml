@@ -147,8 +147,9 @@ jobs:
           path: |
             ${{ runner.temp }}/docker-artifacts/nagstamon-headless.tar.gz
             ${{ runner.temp }}/docker-artifacts/image.cdx.json
-          if-no-files-found: error
             ${{ runner.temp }}/docker-artifacts/vulnerabilities.json
+          if-no-files-found: error
+          compression-level: 0
 
   github:
     name: CI - GitHub
