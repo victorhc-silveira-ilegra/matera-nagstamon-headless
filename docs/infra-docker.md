@@ -22,11 +22,9 @@ O arquivo de composição `infra/docker/docker-compose.yml` mapeia 3 pontos esse
 
 *Nota de Áudio*: Em contêiner Docker, a variável `SOUND_ENABLED` é forçada para `false`, uma vez que servidores e contêineres headless não contam com dispositivo físico de saída de áudio PulseAudio/ALSA.
 
-## 3. Especificação do Dockerfile Multi-Stage
+## 3. Imagem Docker
 
-A compilação do contêiner adota padrão multi-stage (`infra/docker/Dockerfile`):
-1. **Stage de Build (`builder`)**: Base Python 3.11 Slim instalando ferramentas de compilação, compilando dependências C (`wheel`) e instalando o pacote Python em diretório isolado.
-2. **Stage Final (`runtime`)**: Imagem limpa contendo apenas o runtime essencial do Python e as dependências compiladas transferidas do builder. Todos os compiladores, cabeçalhos de desenvolvimento e arquivos transitórios são excluídos da imagem final.
+O Dockerfile usa uma base Python 3.13 Slim com digest fixado. O build instala o Nagstamon e as dependências com uma versão fixada do pip. Remove o pip, o bootstrap `ensurepip` e o diretório de build antes de finalizar a imagem.
 
 ## 4. Comandos e Ciclo de Vida Operacional
 
