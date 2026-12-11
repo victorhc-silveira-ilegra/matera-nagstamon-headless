@@ -12,6 +12,14 @@ repos:
         always_run: true
         stages: [commit-msg]
 
+      - id: secrets-staged
+        name: Segredos em arquivos preparados
+        entry: gitleaks git --staged --redact --no-banner
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+
       - id: python-lint
         name: "Lint | Python"
         entry: make app-gate AREA=python STAGE=lint

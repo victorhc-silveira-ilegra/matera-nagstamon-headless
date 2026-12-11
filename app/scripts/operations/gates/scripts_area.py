@@ -12,6 +12,7 @@ _SCRIPT_GLOBS = (
     "infra/docker/*.sh",
     "app/scripts/*.sh",
     "linters/git-hooks/*.sh",
+    "linters/quality/*.sh",
     "linters/git-hooks/bin/*.sh",
 )
 _MAKEFILE_SCRIPTS = (

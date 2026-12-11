@@ -20,6 +20,10 @@ dev = [
   "mypy==2.3.0",
   "vulture==2.16",
   "interrogate==1.7.0",
+  "radon==6.0.1",
+  "diff-cover==12.0.0",
+  "pip-licenses==6.0.1",
+  "mutmut==3.10.0",
   "bandit==1.9.4",
   "pip-audit==2.10.1",
   "pytest==9.1.1",
@@ -104,3 +108,10 @@ ignore-semiprivate = true
 ignore-nested-functions = true
 ignore-nested-classes = true
 omit-covered-files = true
+
+[tool.mutmut]
+source_paths = ["src"]
+only_mutate = ["src/domain/services/alert_hold.py"]
+also_copy = ["tests", "pyproject.toml"]
+pytest_add_cli_args = ["-o", "addopts=", "-p", "no:cov"]
+pytest_add_cli_args_test_selection = ["tests/unit/domain/test_alert_hold.py"]

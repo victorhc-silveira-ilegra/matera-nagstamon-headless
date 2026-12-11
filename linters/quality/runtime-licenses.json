@@ -1,0 +1,9 @@
+{
+  "anyio": "MIT",
+  "certifi": "MPL-2.0; Mozilla Public License 2.0 (MPL 2.0)",
+  "h11": "MIT; MIT License",
+  "httpcore": "BSD-3-Clause",
+  "httpx": "BSD License; BSD-3-Clause",
+  "idna": "BSD-3-Clause",
+  "typing_extensions": "PSF-2.0"
+}

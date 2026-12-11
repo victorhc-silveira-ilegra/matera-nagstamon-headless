@@ -19,7 +19,6 @@ from operations.gates.common import (
     build_safe_remove,
     clean_named_caches,
     clean_python_artifacts,
-    require_binary,
     run_cmd,
     run_tool,
     stage_ok,
@@ -252,23 +251,72 @@ def lint() -> None:
     """Executa a análise estática configurada para esta área."""
     run_tool(
         "ruff",
-        ["format", "--check", "src", "tests", "scripts", "run.py", "../run.py"],
+        [
+            "format",
+            "--check",
+            "src",
+            "tests",
+            "scripts",
+            "run.py",
+            "../run.py",
+            "../linters/quality",
+        ],
         "Ruff Format",
     )
     run_tool(
         "ruff",
-        ["check", "src", "tests", "scripts", "run.py", "../run.py"],
+        [
+            "check",
+            "src",
+            "tests",
+            "scripts",
+            "run.py",
+            "../run.py",
+            "../linters/quality",
+        ],
         "Ruff Check",
     )
     run_tool("mypy", ["--config-file=pyproject.toml"], "Mypy Strict")
+    run_cmd(
+        [
+            "env",
+            "MYPYPATH=app/scripts:app/src",
+            sys.executable,
+            "-m",
+            "mypy",
+            "--config-file=linters/quality/mypy-scripts.ini",
+            "app/scripts",
+        ],
+        description="Mypy Strict das automações",
+    )
+    run_cmd(
+        [
+            sys.executable,
+            "linters/quality/complexity_gate.py",
+            "app/src",
+            "app/scripts",
+            "app/run.py",
+            "run.py",
+            "linters/quality",
+        ],
+        description="Radon",
+    )
     run_tool(
         "vulture",
-        ["src", "scripts", "run.py", "../run.py"],
+        ["src", "scripts", "run.py", "../run.py", "../linters/quality"],
         "Vulture Dead Code Detection",
     )
     run_tool(
         "interrogate",
-        ["--fail-under", "100", "src", "scripts", "run.py", "../run.py"],
+        [
+            "--fail-under",
+            "100",
+            "src",
+            "scripts",
+            "run.py",
+            "../run.py",
+            "../linters/quality",
+        ],
         "Cobertura de docstrings públicas",
     )
     stage_structure()
@@ -283,11 +331,14 @@ def security() -> None:
         "Bandit automações",
     )
     run_tool("pip_audit", ["--local"], "Pip-audit Vulnerability Scan")
-    gitleaks = require_binary("gitleaks")
     run_cmd(
-        [gitleaks, "detect", "--source", str(REPO_ROOT), "--verbose", "--redact"],
-        description="Gitleaks Security Scan",
-        cwd=REPO_ROOT,
+        [
+            "bash",
+            "linters/quality/runtime-licenses.sh",
+            sys.executable,
+            "app/requirements.txt",
+        ],
+        description="Licenças Python",
     )
     stage_ok("Seguranca Python concluida")
 
@@ -319,7 +370,10 @@ def test(fail_under: int = 100) -> None:
     print(f">>> pytest-xdist + pytest-cov ({workers} workers)")
     with TemporaryDirectory() as temp:
         report = Path(temp) / "coverage.json"
-        command.append(f"--cov-report=json:{report}")
+        xml_report = Path(temp) / "coverage.xml"
+        command.extend(
+            [f"--cov-report=json:{report}", f"--cov-report=xml:{xml_report}"]
+        )
         _run_subprocess(command, cwd=APP_ROOT, env=env)
         coverage = json.loads(report.read_text(encoding="utf-8"))
         totals = coverage["totals"]
@@ -330,6 +384,20 @@ def test(fail_under: int = 100) -> None:
             or totals["missing_branches"]
         ):
             raise RuntimeError("Cobertura de linhas e desvios deve ser 100%.")
+        run_cmd(
+            [
+                "bash",
+                str(REPO_ROOT / "linters/quality/coverage-diff.sh"),
+                sys.executable,
+                str(xml_report),
+            ],
+            description="Cobertura do diff",
+            cwd=APP_ROOT,
+        )
+    run_cmd(
+        ["bash", "linters/quality/mutation.sh", sys.executable, str(APP_ROOT), "src"],
+        description="Mutmut",
+    )
     _release_parent_memory()
 
 
