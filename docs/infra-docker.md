@@ -80,3 +80,7 @@ O comando `make docker-smoke` executa validação rigorosa de ponta a ponta:
 2. Valida se a rota até o proxy corporativo está estabelecida.
 3. Inicia um contêiner efêmero com limite de um ciclo (`--max-cycles 1`).
 4. Assegura que o ciclo conclui com sucesso (`poll.cycle.finished`), confirmando conectividade contra os servidores reais sem quebras de execução.
+
+## Certificados TLS e proxy
+
+Os monitores HTTPS e o Google Chat validam o certificado do servidor, inclusive quando passam pelo proxy. Para uma CA corporativa, disponibilize o bundle PEM no contêiner com uma montagem somente leitura e aponte `SSL_CERT_FILE` para o caminho montado. O proxy precisa resolver o hostname HTTPS original para que a validação do certificado funcione.

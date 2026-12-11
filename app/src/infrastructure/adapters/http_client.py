@@ -14,10 +14,12 @@ logger = logging.getLogger(__name__)
 
 
 class DnsResolvingProxyTransport(httpx.HTTPTransport):
-    """Transporta requisições HTTP com a resolução de DNS do proxy."""
+    """Resolve DNS local para HTTP e preserva o hostname TLS no proxy."""
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         """Encaminha a requisição usando o transporte de rede configurado."""
+        if request.url.scheme == "https":
+            return super().handle_request(request)
         host = request.url.host
         try:
             ip = socket.gethostbyname(host)
@@ -40,16 +42,14 @@ def build_http_client(
         auth = (server.username, server.password)
     resolved_transport = transport
     if resolved_transport is None and server.proxy:
-        resolved_transport = DnsResolvingProxyTransport(
-            proxy=server.proxy, verify=False
-        )
+        resolved_transport = DnsResolvingProxyTransport(proxy=server.proxy, verify=True)
     return httpx.Client(
         timeout=timeout_seconds,
         proxy=None if resolved_transport is not None else (server.proxy or None),
         auth=auth,
         transport=resolved_transport,
         headers=USER_AGENT,
-        verify=False,
+        verify=True,
     )
 
 

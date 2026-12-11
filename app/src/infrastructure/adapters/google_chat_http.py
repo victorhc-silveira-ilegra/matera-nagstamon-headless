@@ -46,7 +46,7 @@ class GoogleChatWebhookSink:
         self._lock = threading.Lock()
         resolved_transport = transport
         if resolved_transport is None and proxy:
-            resolved_transport = DnsResolvingProxyTransport(proxy=proxy, verify=False)
+            resolved_transport = DnsResolvingProxyTransport(proxy=proxy, verify=True)
         self._client = httpx.Client(
             timeout=timeout_seconds,
             proxy=None if resolved_transport is not None else (proxy or None),

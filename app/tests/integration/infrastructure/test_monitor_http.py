@@ -102,13 +102,13 @@ def test_dns_resolving_proxy_transport(monkeypatch: pytest.MonkeyPatch) -> None:
         lambda self, req: httpx.Response(200, request=req),
     )
     monkeypatch.setattr(socket, "gethostbyname", lambda h: "93.184.216.34")
-    req = httpx.Request("GET", "https://example.com/test")
+    req = httpx.Request("GET", "http://example.com/test")
     resp = transport.handle_request(req)
     assert resp.status_code == 200
     assert req.url.host == "93.184.216.34"
     assert req.headers.get("host") == "example.com"
 
-    req_ip = httpx.Request("GET", "https://93.184.216.34/test")
+    req_ip = httpx.Request("GET", "http://93.184.216.34/test")
     resp_ip = transport.handle_request(req_ip)
     assert resp_ip.status_code == 200
     assert req_ip.url.host == "93.184.216.34"
@@ -117,10 +117,29 @@ def test_dns_resolving_proxy_transport(monkeypatch: pytest.MonkeyPatch) -> None:
         raise socket.gaierror("lookup failed")
 
     monkeypatch.setattr(socket, "gethostbyname", _fail_dns)
-    req_fail = httpx.Request("GET", "https://unknown.domain/test")
+    req_fail = httpx.Request("GET", "http://unknown.domain/test")
     resp_fail = transport.handle_request(req_fail)
     assert resp_fail.status_code == 200
     assert req_fail.url.host == "unknown.domain"
+
+
+def test_https_proxy_preserves_certificate_hostname(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    transport = DnsResolvingProxyTransport(proxy="http://127.0.0.1:3128")
+    monkeypatch.setattr(
+        httpx.HTTPTransport,
+        "handle_request",
+        lambda self, req: httpx.Response(200, request=req),
+    )
+    monkeypatch.setattr(socket, "gethostbyname", lambda host: "93.184.216.34")
+
+    request = httpx.Request("GET", "https://example.com/alerts")
+    with transport:
+        response = transport.handle_request(request)
+
+    assert response.request.url.host == "example.com"
+    assert response.request.headers["host"] == "example.com"
 
 
 def test_alertmanager_parses_payload() -> None:
