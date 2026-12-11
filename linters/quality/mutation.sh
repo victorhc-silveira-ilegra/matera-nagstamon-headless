@@ -19,7 +19,7 @@ from pathlib import Path
 stats = json.loads(Path(sys.argv[1]).read_text())
 total = stats["total"]
 killed = stats["killed"]
-print(f"Mutmut: {killed}/{total} mutantes eliminados (mínimo: 80%).")
-if not total or killed * 100 < total * 80:
+print(f"Mutmut: {killed}/{total} mutantes eliminados (mínimo: 100%).")
+if not total or killed != total:
     raise SystemExit(1)
 REPORT
