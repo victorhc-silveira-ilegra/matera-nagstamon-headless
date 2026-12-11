@@ -1,14 +1,14 @@
-# Nagstamon Headless — Release {VERSION}
+# Nagstamon Headless — Versão {VERSION}
 
-CI gerou uma nova versao do daemon **nagstamon-headless**.
+O CI gerou uma nova versão do serviço **nagstamon-headless**.
 
 ### Detalhes
-- **Versao:** `{VERSION}`
+- **Versão:** `{VERSION}`
 - **Data:** `{DATE}`
-- **Stack:** Python hexagonal/DDD, dedup in-memory, Docker minimo
+- **Tecnologias:** Python hexagonal/DDD, deduplicação, Docker
 
-### Historico
+### Histórico
 {CHANGELOG}
 
 ---
-Release automatico (semantic-release).
+Publicação automática pelo semantic-release.

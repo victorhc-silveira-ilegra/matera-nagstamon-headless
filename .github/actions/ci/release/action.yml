@@ -1,5 +1,5 @@
-name: CI - Versao semantica
-description: Publica uma release para o commit aprovado em main
+name: CI - Versão semântica
+description: Publica a versão associada ao commit aprovado na branch principal
 
 inputs:
   github_token:
@@ -13,7 +13,7 @@ runs:
       uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
       with:
         node-version: "24"
-    - name: Instalar release semantica
+    - name: Instalar ferramentas de publicação
       shell: bash
       run: |
         npm install --no-save \
@@ -22,7 +22,7 @@ runs:
           @semantic-release/release-notes-generator@14 \
           @semantic-release/github@11 \
           conventional-changelog-conventionalcommits@8
-    - name: Executar release semantica
+    - name: Publicar versão semântica
       shell: bash
       env:
         GITHUB_TOKEN: ${{ inputs.github_token }}

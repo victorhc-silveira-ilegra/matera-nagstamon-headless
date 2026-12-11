@@ -1,3 +1,6 @@
+# Política de atualização de dependências. As verificações de versão são semanais.
+# Os filtros SemVer abaixo se aplicam às atualizações programadas de versão.
+# O prefixo segue o Commitlint. O GitHub gera o restante dos textos dos PRs.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
@@ -18,6 +21,7 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+  # Atualiza a imagem dentro da série homologada.
   - package-ecosystem: "docker"
     directory: "/infra/docker"
     schedule:

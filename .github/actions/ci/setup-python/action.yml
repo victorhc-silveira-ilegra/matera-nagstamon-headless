@@ -1,5 +1,5 @@
-name: CI - Setup Python
-description: Python 3.13 e dependencias de QA
+name: CI - Configuração do Python
+description: Configura o Python e instala as dependências de execução e de qualidade
 
 runs:
   using: composite
@@ -12,7 +12,7 @@ runs:
         cache-dependency-path: |
           app/requirements.txt
           app/requirements-dev.txt
-    - name: Instalar dependencias
+    - name: Instalar dependências
       shell: bash
       run: |
         python -m pip install --upgrade pip
