@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Obter codigo fonte
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -54,7 +54,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Obter codigo fonte
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           fetch-tags: true
@@ -113,7 +113,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Obter codigo fonte
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Configurar Python
@@ -170,7 +170,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Obter codigo fonte
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Configurar Python
@@ -216,7 +216,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Obter codigo fonte
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Configurar Python
@@ -248,7 +248,7 @@ jobs:
       contents: read
     steps:
       - name: Obter código fonte
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Configurar CodeQL | Python
@@ -326,7 +326,7 @@ jobs:
       published: ${{ steps.after_tag.outputs.published }}
     steps:
       - name: Obter codigo fonte
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           fetch-tags: true
@@ -362,7 +362,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Obter codigo fonte
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Resumo do pipeline
         uses: ./.github/actions/shared/pipeline-summary
         with:
