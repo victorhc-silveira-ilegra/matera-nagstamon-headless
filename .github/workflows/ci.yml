@@ -6,46 +6,9 @@ env:
 on:
   push:
     branches: [main]
-    paths:
-      - ".agents/**"
-      - ".dockerignore"
-      - ".gitattributes"
-      - ".gitignore"
-      - ".github/**"
-      - ".pre-commit-config.yaml"
-      - "AGENTS.md"
-      - "app/**"
-      - "docs/**"
-      - "infra/**"
-      - "linters/**"
-      - "Makefile"
-      - "prompt-model.md"
-      - "README.md"
-      - "run.py"
   pull_request:
     branches: [main]
-    paths:
-      - ".agents/**"
-      - ".dockerignore"
-      - ".gitattributes"
-      - ".gitignore"
-      - ".github/**"
-      - ".pre-commit-config.yaml"
-      - "AGENTS.md"
-      - "app/**"
-      - "docs/**"
-      - "infra/**"
-      - "linters/**"
-      - "Makefile"
-      - "prompt-model.md"
-      - "README.md"
-      - "run.py"
   workflow_dispatch:
-    inputs:
-      skip_cd:
-        description: Apenas CI (sem release)
-        type: boolean
-        default: false
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -64,11 +27,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Commitlint matriz
+          persist-credentials: false
+      - name: Validar mensagens | Commitlint
         uses: ./.github/actions/ci/validate-commitlint
 
   python:
     name: CI - Python
+    needs: commitlint
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -77,38 +42,156 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
-      - name: Python matriz
-        uses: ./.github/actions/ci/validate-python
+          persist-credentials: false
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: app/.python-version
+          cache: pip
+          cache-dependency-path: |
+            app/requirements.txt
+            app/requirements-dev.txt
+      - name: Instalar dependencias
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r app/requirements.txt -r app/requirements-dev.txt -e ./app
+      - name: Instalar Gitleaks
+        shell: bash
+        run: |
+          GITLEAKS_VERSION="8.24.2"
+          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp
+          sudo mv /tmp/gitleaks /usr/local/bin/gitleaks
+      - name: Lint | Python
+        shell: bash
+        run: make app-gate AREA=python STAGE=lint
+      - name: Validate | Python
+        shell: bash
+        run: make app-gate AREA=python STAGE=validate
+      - name: Segurança | Python
+        shell: bash
+        run: make app-gate AREA=python STAGE=security
+      - name: Testes | Python
+        shell: bash
+        run: make app-gate AREA=python STAGE=test
+      - name: Build | Python
+        shell: bash
+        run: make app-gate AREA=python STAGE=build
 
   docker:
     name: CI - Docker
+    needs: commitlint
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Obter codigo fonte
         uses: actions/checkout@v4
-      - name: Docker matriz
-        uses: ./.github/actions/ci/validate-docker
+        with:
+          persist-credentials: false
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: app/.python-version
+      - name: Instalar Hadolint
+        shell: bash
+        run: |
+          curl -fsSL -o /tmp/hadolint https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64
+          chmod +x /tmp/hadolint
+          sudo mv /tmp/hadolint /usr/local/bin/hadolint
+      - name: Instalar Trivy
+        uses: aquasecurity/setup-trivy@v0.2.6
+        with:
+          version: v0.74.0
+      - name: Lint | Docker
+        shell: bash
+        run: make app-gate AREA=docker STAGE=lint
+      - name: Validate | Docker
+        shell: bash
+        run: make app-gate AREA=docker STAGE=validate
+      - name: Segurança | Docker
+        shell: bash
+        run: make app-gate AREA=docker STAGE=security
+      - name: Testes | Docker
+        shell: bash
+        run: make app-gate AREA=docker STAGE=test
+      - name: Build | Docker
+        shell: bash
+        run: make app-gate AREA=docker STAGE=build
 
   github:
     name: CI - GitHub
+    needs: commitlint
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Obter codigo fonte
         uses: actions/checkout@v4
-      - name: GitHub matriz
-        uses: ./.github/actions/ci/validate-github
+        with:
+          persist-credentials: false
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: app/.python-version
+      - name: Instalar actionlint
+        shell: bash
+        run: |
+          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash
+          sudo mv actionlint /usr/local/bin/actionlint
+      - name: Instalar Gitleaks
+        shell: bash
+        run: |
+          GITLEAKS_VERSION="8.24.2"
+          curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp
+          sudo mv /tmp/gitleaks /usr/local/bin/gitleaks
+      - name: Instalar pre-commit
+        run: python -m pip install pre-commit==4.6.2
+      - name: Lint | GitHub
+        shell: bash
+        run: make app-gate AREA=github STAGE=lint
+      - name: Validate | GitHub
+        shell: bash
+        run: make app-gate AREA=github STAGE=validate
+      - name: Segurança | GitHub
+        shell: bash
+        run: make app-gate AREA=github STAGE=security
+      - name: Testes | GitHub
+        shell: bash
+        run: make app-gate AREA=github STAGE=test
+      - name: Build | GitHub
+        shell: bash
+        run: make app-gate AREA=github STAGE=build
 
   scripts:
     name: CI - Scripts
+    needs: commitlint
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Obter codigo fonte
         uses: actions/checkout@v4
-      - name: Scripts matriz
-        uses: ./.github/actions/ci/validate-scripts
+        with:
+          persist-credentials: false
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: app/.python-version
+      - name: Lint | Scripts
+        shell: bash
+        run: make app-gate AREA=scripts STAGE=lint
+      - name: Validate | Scripts
+        shell: bash
+        run: make app-gate AREA=scripts STAGE=validate
+      - name: Segurança | Scripts
+        shell: bash
+        run: make app-gate AREA=scripts STAGE=security
+      - name: Testes | Scripts
+        shell: bash
+        run: make app-gate AREA=scripts STAGE=test
+      - name: Build | Scripts
+        shell: bash
+        run: make app-gate AREA=scripts STAGE=build
 
   release:
     name: CI - Release
@@ -121,8 +204,7 @@ jobs:
       needs.python.result == 'success' &&
       needs.docker.result == 'success' &&
       needs.github.result == 'success' &&
-      needs.scripts.result == 'success' &&
-      (github.event_name != 'workflow_dispatch' || github.event.inputs.skip_cd != 'true')
+      needs.scripts.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -168,7 +250,7 @@ jobs:
   pipeline-summary:
     name: CI/CD - Resumo
     needs: [commitlint, python, docker, github, scripts, release]
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

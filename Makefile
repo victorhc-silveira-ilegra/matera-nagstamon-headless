@@ -7,6 +7,9 @@ DOCKER_LOGS_SERVICES ?= nagstamon-headless
 
 RESOLVE_PY := $(shell bash linters/git-hooks/bin/resolve_venv_python.sh 2>/dev/null || echo python3)
 PYTHON := $(RESOLVE_PY)
+ORCHESTRATOR := app/scripts/operations/clean_workspace.py
+AREA ?= all
+STAGE ?= all
 
 GREEN  := \033[1;32m
 YELLOW := \033[1;33m
@@ -16,6 +19,8 @@ RED    := \033[1;31m
 RESET  := \033[0m
 
 .DEFAULT_GOAL := help
+
+.PHONY: app-gate app-pre-push-run
 
 .PHONY: help app-install app-lint app-security app-test app-tests app-validate app-build \
 	app-ci ci app-run app-ping app-pre-commit app-pre-commit-run app-setup app-clean \
@@ -38,12 +43,14 @@ help:
 	@echo -e "  $(GREEN)app-test$(RESET)           - Testes de tudo + cobertura 100% (ou app-tests)"
 	@echo -e "  $(GREEN)app-validate$(RESET)       - Validate de tudo (Python, Docker, GitHub, Scripts)"
 	@echo -e "  $(GREEN)app-build$(RESET)          - Build de tudo (Python, Docker, GitHub, Scripts)"
-	@echo -e "  $(GREEN)app-ci$(RESET)             - Executa pipeline CI/CD completo com resumo (ou ci)"
+	@echo -e "  $(GREEN)app-ci$(RESET)             - Executa lint, validate, segurança, testes e build"
 	@echo -e "  $(GREEN)app-clean$(RESET)          - Limpa caches e logs antigos"
 	@echo -e "  $(GREEN)app-install$(RESET)        - Pip no .venv"
 	@echo -e "  $(GREEN)app-setup$(RESET)          - Bootstrap .venv + deps (+ hooks se houver git)"
-	@echo -e "  $(GREEN)app-pre-commit$(RESET)     - Instala hooks (matriz CI, fail_fast)"
-	@echo -e "  $(GREEN)app-pre-commit-run$(RESET) - Roda hooks em todos os arquivos"
+	@echo -e "  $(GREEN)app-pre-commit$(RESET)     - Instala hooks de commit, mensagem e push"
+	@echo -e "  $(GREEN)app-pre-commit-run$(RESET) - Executa lint e validate"
+	@echo -e "  $(GREEN)app-pre-push-run$(RESET)   - Executa segurança, testes e build"
+	@echo -e "  $(GREEN)app-gate$(RESET)           - Executa AREA=<área> STAGE=<etapa>"
 	@echo -e ""
 	@echo -e "$(YELLOW)Docker:$(RESET)"
 	@echo -e "  $(GREEN)docker-up$(RESET)          - Sobe o daemon headless"
@@ -59,27 +66,27 @@ help:
 
 app-install:
 	@test -d .venv || python3 -m venv .venv
-	$(PYTHON) -m pip install --upgrade pip
-	$(PYTHON) -m pip install -r $(APP_DIR)/requirements.txt -r $(APP_DIR)/requirements-dev.txt
-	$(PYTHON) -m pip install -e $(APP_DIR)
+	.venv/bin/python -m pip install --upgrade pip
+	.venv/bin/python -m pip install -r $(APP_DIR)/requirements.txt -r $(APP_DIR)/requirements-dev.txt
+	.venv/bin/python -m pip install -e $(APP_DIR)
 
 app-lint:
-	$(PYTHON) $(APP_DIR)/scripts/operations/clean_workspace.py --area all --stage lint
+	$(PYTHON) $(ORCHESTRATOR) --area all --stage lint
 
 app-security:
-	$(PYTHON) $(APP_DIR)/scripts/operations/clean_workspace.py --area all --stage security
+	$(PYTHON) $(ORCHESTRATOR) --area all --stage security
 
 app-test app-tests:
-	$(PYTHON) $(APP_DIR)/scripts/operations/clean_workspace.py --area all --stage test
+	$(PYTHON) $(ORCHESTRATOR) --area all --stage test
 
 app-validate:
-	$(PYTHON) $(APP_DIR)/scripts/operations/clean_workspace.py --area all --stage validate
+	$(PYTHON) $(ORCHESTRATOR) --area all --stage validate
 
 app-build:
-	$(PYTHON) $(APP_DIR)/scripts/operations/clean_workspace.py --area all --stage build
+	$(PYTHON) $(ORCHESTRATOR) --area all --stage build
 
 app-ci ci:
-	$(PYTHON) $(APP_DIR)/scripts/operations/clean_workspace.py --stage pipeline
+	$(PYTHON) $(ORCHESTRATOR) --area all --stage pipeline
 
 app-run:
 	$(PYTHON) run.py
@@ -89,11 +96,15 @@ app-ping:
 
 app-pre-commit:
 	bash linters/git-hooks/install.sh
-	chmod +x linters/git-hooks/bin/resolve_venv_python.sh linters/git-hooks/bin/python linters/git-hooks/bin/pre-commit \
-		linters/git-hooks/commitlint.sh
 
 app-pre-commit-run:
-	$(PYTHON) -m pre_commit run --all-files -c .pre-commit-config.yaml
+	$(PYTHON) -m pre_commit run --config .pre-commit-config.yaml --hook-stage pre-commit --all-files
+
+app-pre-push-run:
+	$(PYTHON) -m pre_commit run --config .pre-commit-config.yaml --hook-stage pre-push --all-files
+
+app-gate:
+	$(PYTHON) $(ORCHESTRATOR) --area "$(AREA)" --stage "$(STAGE)"
 
 app-setup:
 	bash app/scripts/setup.sh

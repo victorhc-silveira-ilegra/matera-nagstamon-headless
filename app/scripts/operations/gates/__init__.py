@@ -5,7 +5,17 @@ from collections.abc import Callable
 from operations.gates import docker_area, github_area, python_area, scripts_area
 
 AREAS = ("python", "docker", "github", "scripts")
-STAGES = ("lint", "security", "test", "validate", "build", "clean", "pytest", "pipeline")
+STAGES = (
+    "lint",
+    "security",
+    "test",
+    "validate",
+    "build",
+    "clean",
+    "pytest",
+    "pipeline",
+    "all",
+)
 
 _DISPATCH: dict[str, dict[str, Callable[..., None]]] = {
     "python": {

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 from operations.gates.common import (
@@ -14,10 +15,6 @@ from operations.gates.common import (
 _REQUIRED_ACTIONS = (
     GITHUB_DIR / "actions" / "ci" / "setup-python" / "action.yml",
     GITHUB_DIR / "actions" / "ci" / "validate-commitlint" / "action.yml",
-    GITHUB_DIR / "actions" / "ci" / "validate-python" / "action.yml",
-    GITHUB_DIR / "actions" / "ci" / "validate-docker" / "action.yml",
-    GITHUB_DIR / "actions" / "ci" / "validate-github" / "action.yml",
-    GITHUB_DIR / "actions" / "ci" / "validate-scripts" / "action.yml",
     GITHUB_DIR / "actions" / "ci" / "release" / "action.yml",
     GITHUB_DIR / "actions" / "ci" / "sync-tags" / "action.yml",
     GITHUB_DIR / "actions" / "shared" / "pipeline-summary" / "action.yml",
@@ -97,6 +94,29 @@ def validate() -> None:
         for path in missing:
             print(f"  - {path.relative_to(REPO_ROOT)}")
         raise SystemExit(1)
+    template = (
+        (GITHUB_DIR / "pull_request_template.md")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    )
+    for section in (
+        "Resumo",
+        "Motivação",
+        "Evidências de validação",
+        "Impacto operacional",
+    ):
+        if f"## {section}" not in template:
+            raise RuntimeError(f"Seção ausente no template de PR: {section}")
+    run_cmd(
+        [
+            sys.executable,
+            "-m",
+            "pre_commit",
+            "validate-config",
+            ".pre-commit-config.yaml",
+        ],
+        description="Validar configuração dos hooks",
+    )
     stage_ok("Validate GitHub concluido")
 
 

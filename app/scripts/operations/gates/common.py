@@ -30,7 +30,7 @@ STAGE_MODULES: dict[str, tuple[str, ...]] = {
     "pytest": ("coverage", "pytest", "xdist", "pytest_cov"),
     "security": ("bandit", "pip_audit"),
     "validate": (),
-    "build": (),
+    "build": ("build",),
     "clean": (),
 }
 

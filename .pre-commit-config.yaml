@@ -1,9 +1,6 @@
 minimum_pre_commit_version: "3.5.0"
-
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
 fail_fast: true
-
-default_language_version:
-  python: python3.13
 
 repos:
   - repo: local
@@ -12,166 +9,165 @@ repos:
         name: Commitlint (Conventional Commits)
         entry: bash linters/git-hooks/commitlint.sh
         language: system
-        pass_filenames: false
         always_run: true
-        stages: [pre-commit, commit-msg]
+        stages: [commit-msg]
 
       - id: python-lint
-        name: "Python | Lint"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area python --stage lint
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
-      - id: python-security
-        name: "Python | Seguranca"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area python --stage security
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
-      - id: python-test
-        name: "Python | Testes"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area python --stage test --coverage-fail-under 100
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
-      - id: python-validate
-        name: "Python | Validate"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area python --stage validate
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
-      - id: python-build
-        name: "Python | Build"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area python --stage build
+        name: "Lint | Python"
+        entry: make app-gate AREA=python STAGE=lint
         language: system
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
 
       - id: docker-lint
-        name: "Docker | Lint"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area docker --stage lint
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
-      - id: docker-security
-        name: "Docker | Seguranca"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area docker --stage security
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
-      - id: docker-test
-        name: "Docker | Testes"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area docker --stage test
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
-      - id: docker-validate
-        name: "Docker | Validate"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area docker --stage validate
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
-      - id: docker-build
-        name: "Docker | Build"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area docker --stage build
+        name: "Lint | Docker"
+        entry: make app-gate AREA=docker STAGE=lint
         language: system
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
 
       - id: github-lint
-        name: "GitHub | Lint"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area github --stage lint
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
-      - id: github-security
-        name: "GitHub | Seguranca"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area github --stage security
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
-      - id: github-test
-        name: "GitHub | Testes"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area github --stage test
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
-      - id: github-validate
-        name: "GitHub | Validate"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area github --stage validate
-        language: system
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-
-      - id: github-build
-        name: "GitHub | Build"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area github --stage build
+        name: "Lint | GitHub"
+        entry: make app-gate AREA=github STAGE=lint
         language: system
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
 
       - id: scripts-lint
-        name: "Scripts | Lint"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area scripts --stage lint
+        name: "Lint | Scripts"
+        entry: make app-gate AREA=scripts STAGE=lint
         language: system
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
 
-      - id: scripts-security
-        name: "Scripts | Seguranca"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area scripts --stage security
+      - id: python-validate
+        name: "Validate | Python"
+        entry: make app-gate AREA=python STAGE=validate
         language: system
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
 
-      - id: scripts-test
-        name: "Scripts | Testes"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area scripts --stage test
+      - id: docker-validate
+        name: "Validate | Docker"
+        entry: make app-gate AREA=docker STAGE=validate
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+
+      - id: github-validate
+        name: "Validate | GitHub"
+        entry: make app-gate AREA=github STAGE=validate
         language: system
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
 
       - id: scripts-validate
-        name: "Scripts | Validate"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area scripts --stage validate
+        name: "Validate | Scripts"
+        entry: make app-gate AREA=scripts STAGE=validate
         language: system
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
 
-      - id: scripts-build
-        name: "Scripts | Build"
-        entry: linters/git-hooks/bin/python app/scripts/operations/clean_workspace.py --area scripts --stage build
+      - id: python-security
+        name: "Segurança | Python"
+        entry: make app-gate AREA=python STAGE=security
         language: system
         pass_filenames: false
         always_run: true
-        stages: [pre-commit]
+        stages: [pre-push]
+
+      - id: docker-security
+        name: "Segurança | Docker"
+        entry: make app-gate AREA=docker STAGE=security
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      - id: github-security
+        name: "Segurança | GitHub"
+        entry: make app-gate AREA=github STAGE=security
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      - id: scripts-security
+        name: "Segurança | Scripts"
+        entry: make app-gate AREA=scripts STAGE=security
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      - id: python-test
+        name: "Testes | Python"
+        entry: make app-gate AREA=python STAGE=test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      - id: docker-test
+        name: "Testes | Docker"
+        entry: make app-gate AREA=docker STAGE=test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      - id: github-test
+        name: "Testes | GitHub"
+        entry: make app-gate AREA=github STAGE=test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      - id: scripts-test
+        name: "Testes | Scripts"
+        entry: make app-gate AREA=scripts STAGE=test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      - id: python-build
+        name: "Build | Python"
+        entry: make app-gate AREA=python STAGE=build
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      - id: docker-build
+        name: "Build | Docker"
+        entry: make app-gate AREA=docker STAGE=build
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      - id: github-build
+        name: "Build | GitHub"
+        entry: make app-gate AREA=github STAGE=build
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      - id: scripts-build
+        name: "Build | Scripts"
+        entry: make app-gate AREA=scripts STAGE=build
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

@@ -1,5 +1,5 @@
 name: CI - Commitlint
-description: Validacao de Conventional Commits via commitlint
+description: Valida mensagens de commit em ordem cronológica
 
 runs:
   using: composite
@@ -7,21 +7,34 @@ runs:
     - name: Configurar Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: 20
-    - name: Executar Commitlint
+        node-version: "20"
+    - name: Validar mensagens | Commitlint
       shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        BEFORE_SHA: ${{ github.event.before }}
+        AFTER_SHA: ${{ github.event.after }}
       run: |
-        if [ "${{ github.event_name }}" = "pull_request" ]; then
-          npx --yes -p @commitlint/cli -p @commitlint/config-conventional \
-            commitlint --config linters/commitlint.config.mjs --from "origin/${{ github.base_ref }}" --to HEAD
-        else
-          BEFORE="${{ github.event.before }}"
-          AFTER="${{ github.event.after }}"
-          if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null && git merge-base --is-ancestor "$BEFORE" "$AFTER" 2>/dev/null; then
-            npx --yes -p @commitlint/cli -p @commitlint/config-conventional \
-              commitlint --config linters/commitlint.config.mjs --from "$BEFORE" --to "$AFTER"
-          else
-            git log -1 --pretty=format:%B > /tmp/commit_msg.txt
-            bash linters/git-hooks/commitlint.sh /tmp/commit_msg.txt
-          fi
+        case "$EVENT_NAME" in
+          pull_request)
+            commits="$(git rev-list --topo-order --reverse "$BASE_SHA..$HEAD_SHA")"
+            ;;
+          push)
+            if [[ "$BEFORE_SHA" == 0000000000000000000000000000000000000000 ]]; then
+              commits="$(git rev-list --topo-order --reverse "$AFTER_SHA")"
+            else
+              commits="$(git rev-list --topo-order --reverse "$BEFORE_SHA..$AFTER_SHA")"
+            fi
+            ;;
+          *)
+            commits="$(git rev-parse HEAD)"
+            ;;
+        esac
+        if [[ -n "$commits" ]]; then
+          while IFS= read -r sha; do
+            echo "Validando commit $sha"
+            git show -s --format=%B "$sha" | bash linters/git-hooks/commitlint.sh --stdin
+          done <<< "$commits"
         fi

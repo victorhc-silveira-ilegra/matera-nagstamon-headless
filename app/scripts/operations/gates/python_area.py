@@ -9,6 +9,7 @@ import sys
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from operations.gates.common import (
     APP_ROOT,
@@ -240,15 +241,7 @@ def stage_clean(*, light: bool = False) -> None:
 
 
 def lint() -> None:
-    print("\n>>> Executando: Ruff Check (auto-fix)")
-    subprocess.run(
-        [sys.executable, "-m", "ruff", "check", "--fix", "src", "tests"],
-        check=True,
-        text=True,
-        shell=False,
-        cwd=APP_ROOT,
-    )
-    run_tool("ruff", ["format", "src", "tests"], "Ruff Format")
+    run_tool("ruff", ["format", "--check", "src", "tests"], "Ruff Format")
     run_tool("ruff", ["check", "src", "tests"], "Ruff Check")
     run_tool("mypy", ["--config-file=pyproject.toml"], "Mypy Strict")
     run_tool("vulture", ["src"], "Vulture Dead Code Detection")
@@ -257,12 +250,7 @@ def lint() -> None:
 
 def security() -> None:
     run_tool("bandit", ["-r", "src", "-c", "pyproject.toml"], "Bandit Security Scan")
-    try:
-        run_tool("pip_audit", ["--local"], "Pip-audit Vulnerability Scan")
-    except subprocess.CalledProcessError:
-        print(
-            "[AVISO] Pip-audit encontrou vulnerabilidades no ambiente de pacotes Python."
-        )
+    run_tool("pip_audit", ["--local"], "Pip-audit Vulnerability Scan")
     gitleaks = require_binary("gitleaks")
     run_cmd(
         [gitleaks, "detect", "--source", str(REPO_ROOT), "--verbose", "--redact"],
@@ -290,21 +278,29 @@ def test(fail_under: int = 100) -> None:
         "--cov=application",
         "--cov=infrastructure",
         "--cov=presentation",
+        "--cov-branch",
         "--cov-report=term-missing",
         f"--cov-fail-under={fail_under}",
         "tests/",
     ]
     print(f">>> pytest-xdist + pytest-cov ({workers} workers)")
-    _run_subprocess(command, cwd=APP_ROOT, env=env)
+    with TemporaryDirectory() as temp:
+        report = Path(temp) / "coverage.json"
+        command.append(f"--cov-report=json:{report}")
+        _run_subprocess(command, cwd=APP_ROOT, env=env)
+        coverage = json.loads(report.read_text(encoding="utf-8"))
+        totals = coverage["totals"]
+        if (
+            not coverage["meta"]["branch_coverage"]
+            or not totals["num_statements"]
+            or totals["missing_lines"]
+            or totals["missing_branches"]
+        ):
+            raise RuntimeError("Cobertura de linhas e desvios deve ser 100%.")
     _release_parent_memory()
 
 
 def validate() -> None:
-    run_cmd(
-        [sys.executable, "-m", "pip", "install", "-e", str(APP_ROOT)],
-        description="pip install -e app",
-        cwd=REPO_ROOT,
-    )
     run_cmd(
         [
             sys.executable,
@@ -326,13 +322,14 @@ def build() -> None:
         print(f"\n[ERRO] Metadados ausentes em pyproject.toml: {', '.join(missing)}")
         raise SystemExit(1)
     run_cmd(
-        [sys.executable, "-m", "pip", "install", "build"],
-        description="Instalar build",
-        cwd=REPO_ROOT,
-        check=False,
-    )
-    run_cmd(
-        [sys.executable, "-m", "build", "--outdir", str(APP_ROOT / "dist")],
+        [
+            sys.executable,
+            "-m",
+            "build",
+            "--no-isolation",
+            "--outdir",
+            str(APP_ROOT / "dist"),
+        ],
         description="python -m build",
         cwd=APP_ROOT,
     )

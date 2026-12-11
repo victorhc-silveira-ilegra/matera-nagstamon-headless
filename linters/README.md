@@ -2,15 +2,11 @@
 
 Especificação dos padrões de qualidade de código, análise estática e automações de hooks locais do repositório **Nagstamon Headless**.
 
-## 1. Pre-commit e Paridade com CI
+## 1. Git hooks e CI
 
-A configuração de hooks em `.pre-commit-config.yaml` espelha com exatidão a matriz de validação do pipeline de CI (`.github/workflows/ci.yml`), operando sob o princípio de interrupção imediata na primeira falha (`fail_fast: true`):
+Os hooks interrompem a execução na primeira falha. O `pre-commit` executa Lint e Validate, o `commit-msg` valida a mensagem com Commitlint e o `pre-push` executa Segurança, Testes e Build.
 
-1. **Commitlint**: Validação da mensagem de commit no hook `commit-msg` local e no job `commitlint` do GitHub Actions via `.github/actions/ci/validate-commitlint`.
-2. **Área Python**: `Lint` -> `Segurança` -> `Testes` -> `Validate` -> `Build`.
-3. **Área Docker**: `Lint` -> `Segurança` -> `Testes` -> `Validate` -> `Build`.
-4. **Área GitHub**: `Lint` -> `Segurança` -> `Testes` -> `Validate` -> `Build`.
-5. **Área Scripts**: `Lint` -> `Segurança` -> `Testes` -> `Validate` -> `Build`.
+O GitHub Actions começa com Commitlint em PRs e pushes para `main`. Em seguida, os jobs de Python, Docker, GitHub e Scripts executam os gates aplicáveis em paralelo. Cada job expõe um step por etapa, com nomes como `Lint | Python`.
 
 ## 2. Instalação e Execução de Hooks
 
@@ -20,6 +16,7 @@ make app-pre-commit
 
 # Execução manual dos hooks sobre toda a árvore de arquivos
 make app-pre-commit-run
+make app-pre-push-run
 ```
 
 ## 3. Especificação do Commitlint
