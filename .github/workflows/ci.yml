@@ -1,58 +1,21 @@
 name: CI/CD - Pipeline principal
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
 on:
   push:
     branches: [main]
-    paths:
-      - ".agents/**"
-      - ".dockerignore"
-      - ".gitattributes"
-      - ".gitignore"
-      - ".github/**"
-      - ".pre-commit-config.yaml"
-      - "AGENTS.md"
-      - "app/**"
-      - "docs/**"
-      - "infra/**"
-      - "linters/**"
-      - "Makefile"
-      - "prompt-model.md"
-      - "README.md"
-      - "run.py"
   pull_request:
     branches: [main]
-    paths:
-      - ".agents/**"
-      - ".dockerignore"
-      - ".gitattributes"
-      - ".gitignore"
-      - ".github/**"
-      - ".pre-commit-config.yaml"
-      - "AGENTS.md"
-      - "app/**"
-      - "docs/**"
-      - "infra/**"
-      - "linters/**"
-      - "Makefile"
-      - "prompt-model.md"
-      - "README.md"
-      - "run.py"
   workflow_dispatch:
-    inputs:
-      skip_cd:
-        description: Apenas CI (sem release)
-        type: boolean
-        default: false
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
+
+env:
+  QUALITY_GIT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
 
 jobs:
   commitlint:
@@ -61,68 +24,298 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Obter codigo fonte
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
-      - name: Commitlint matriz
+          persist-credentials: false
+      - name: Validar mensagens | Commitlint
         uses: ./.github/actions/ci/validate-commitlint
+      - name: Instalar gitleaks
+        shell: bash
+        run: |
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          sudo install -m 0755 "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks
+      - name: Bloquear segredos novos | Gitleaks
+        shell: bash
+        run: |
+          base="$QUALITY_GIT_BASE"
+          if [[ -n "$base" && "$base" != 0000000000000000000000000000000000000000 ]]; then
+            gitleaks git --redact --no-banner --log-opts="$base..HEAD"
+          else
+            gitleaks git --redact --no-banner
+          fi
 
   python:
     name: CI - Python
+    needs: commitlint
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - name: Obter codigo fonte
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
           fetch-tags: true
-      - name: Python matriz
-        uses: ./.github/actions/ci/validate-python
+          persist-credentials: false
+      - name: Configurar Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version-file: app/.python-version
+          cache: pip
+          cache-dependency-path: |
+            app/requirements.txt
+            app/requirements-dev.txt
+      - name: Instalar dependencias
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r app/requirements.txt -r app/requirements-dev.txt -e ./app
+      - name: Lint | Python
+        shell: bash
+        run: make app-gate AREA=python STAGE=lint
+      - name: Validate | Python
+        shell: bash
+        run: make app-gate AREA=python STAGE=validate
+      - name: Segurança | Python
+        shell: bash
+        run: make app-gate AREA=python STAGE=security
+      - name: Testes | Python
+        shell: bash
+        run: make app-gate AREA=python STAGE=test
+      - name: Build | Python
+        shell: bash
+        run: make app-gate AREA=python STAGE=build
+      - name: Preparar inventário | Python
+        shell: bash
+        run: python -m pip install --target "$RUNNER_TEMP/wheel-runtime" app/dist/*.whl
+      - name: Gerar SBOM | Python
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        with:
+          path: ${{ runner.temp }}/wheel-runtime
+          output-file: app/dist/wheel.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Publicar artefato verificado | python-wheel
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: python-wheel
+          path: |
+            app/dist/*.whl
+            app/dist/wheel.spdx.json
+          if-no-files-found: error
 
   docker:
     name: CI - Docker
+    needs: commitlint
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Obter codigo fonte
-        uses: actions/checkout@v4
-      - name: Docker matriz
-        uses: ./.github/actions/ci/validate-docker
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Configurar Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version-file: app/.python-version
+      - name: Instalar Hadolint
+        shell: bash
+        run: |
+          curl -fsSL -o /tmp/hadolint https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64
+          chmod +x /tmp/hadolint
+          sudo mv /tmp/hadolint /usr/local/bin/hadolint
+      - name: Instalar Trivy
+        uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 # v0.2.6
+        with:
+          version: v0.76.2
+      - name: Lint | Docker
+        shell: bash
+        run: make app-gate AREA=docker STAGE=lint
+      - name: Validate | Docker
+        shell: bash
+        run: make app-gate AREA=docker STAGE=validate
+      - name: Segurança | Docker
+        shell: bash
+        run: make app-gate AREA=docker STAGE=security
+      - name: Testes | Docker
+        shell: bash
+        run: make app-gate AREA=docker STAGE=test
+      - name: Build | Docker
+        shell: bash
+        run: make app-gate AREA=docker STAGE=build
+      - name: Inventariar imagem | Docker
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/docker-artifacts"
+          trivy image --format cyclonedx --output "$RUNNER_TEMP/docker-artifacts/image.cdx.json" nagstamon-headless:ci
+          trivy image --scanners vuln --severity HIGH,CRITICAL --format json --output "$RUNNER_TEMP/docker-artifacts/vulnerabilities.json" nagstamon-headless:ci
+          docker save nagstamon-headless:ci | gzip > "$RUNNER_TEMP/docker-artifacts/nagstamon-headless.tar.gz"
+      - name: Publicar artefato verificado | docker-image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: docker-image
+          path: |
+            ${{ runner.temp }}/docker-artifacts/nagstamon-headless.tar.gz
+            ${{ runner.temp }}/docker-artifacts/image.cdx.json
+            ${{ runner.temp }}/docker-artifacts/vulnerabilities.json
+          if-no-files-found: error
+          compression-level: 0
 
   github:
     name: CI - GitHub
+    needs: commitlint
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Obter codigo fonte
-        uses: actions/checkout@v4
-      - name: GitHub matriz
-        uses: ./.github/actions/ci/validate-github
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Configurar Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version-file: app/.python-version
+      - name: Instalar actionlint
+        shell: bash
+        run: |
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz" "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz" -C "$RUNNER_TEMP" actionlint
+          sudo install -m 0755 "$RUNNER_TEMP/actionlint" /usr/local/bin/actionlint
+      - name: Instalar gitleaks
+        shell: bash
+        run: |
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          sudo install -m 0755 "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks
+      - name: Instalar pre-commit
+        run: python -m pip install pre-commit==4.6.2
+      - name: Lint | GitHub
+        shell: bash
+        run: make app-gate AREA=github STAGE=lint
+      - name: Validate | GitHub
+        shell: bash
+        run: make app-gate AREA=github STAGE=validate
+      - name: Segurança | GitHub
+        shell: bash
+        run: make app-gate AREA=github STAGE=security
+      - name: Testes | GitHub
+        shell: bash
+        run: make app-gate AREA=github STAGE=test
+      - name: Build | GitHub
+        shell: bash
+        run: make app-gate AREA=github STAGE=build
 
   scripts:
     name: CI - Scripts
+    needs: commitlint
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Obter codigo fonte
-        uses: actions/checkout@v4
-      - name: Scripts matriz
-        uses: ./.github/actions/ci/validate-scripts
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Configurar Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version-file: app/.python-version
+      - name: Lint | Scripts
+        shell: bash
+        run: make app-gate AREA=scripts STAGE=lint
+      - name: Validate | Scripts
+        shell: bash
+        run: make app-gate AREA=scripts STAGE=validate
+      - name: Segurança | Scripts
+        shell: bash
+        run: make app-gate AREA=scripts STAGE=security
+      - name: Testes | Scripts
+        shell: bash
+        run: make app-gate AREA=scripts STAGE=test
+      - name: Build | Scripts
+        shell: bash
+        run: make app-gate AREA=scripts STAGE=build
+
+  sast-python:
+    name: CI - SAST Python
+    needs: commitlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Obter código fonte
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Configurar CodeQL | Python
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        with:
+          languages: python
+          build-mode: none
+          config-file: .github/codeql-security.yml
+      - name: Analisar fonte | Python
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4
+        with:
+          output: ${{ runner.temp }}/codeql-sarif
+          upload: never
+          upload-database: false
+      - name: Bloquear achados de segurança altos | Python
+        run: python3 linters/quality/sarif_gate.py "$RUNNER_TEMP/codeql-sarif"
+      - name: Publicar evidências SAST | Python
+        if: success() || failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: codeql-python
+          path: ${{ runner.temp }}/codeql-sarif/*.sarif
+          if-no-files-found: warn
+
+  provenance:
+    name: CI - Proveniência
+    needs: [commitlint, python, docker, github, scripts, sast-python]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Obter artefatos do CI
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: ${{ runner.temp }}/artifacts
+      - name: Atestar proveniência | python-wheel
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: '${{ runner.temp }}/artifacts/python-wheel/*.whl'
+      - name: Atestar SBOM | python-wheel
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: '${{ runner.temp }}/artifacts/python-wheel/*.whl'
+          sbom-path: '${{ runner.temp }}/artifacts/python-wheel/wheel.spdx.json'
+      - name: Atestar proveniência | docker-image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: '${{ runner.temp }}/artifacts/docker-image/nagstamon-headless.tar.gz'
+      - name: Atestar SBOM | docker-image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: '${{ runner.temp }}/artifacts/docker-image/nagstamon-headless.tar.gz'
+          sbom-path: '${{ runner.temp }}/artifacts/docker-image/image.cdx.json'
 
   release:
     name: CI - Release
-    needs: [commitlint, python, docker, github, scripts]
+    needs: provenance
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      !contains(github.event.head_commit.message, '[skip-cd]') &&
-      needs.commitlint.result == 'success' &&
-      needs.python.result == 'success' &&
-      needs.docker.result == 'success' &&
-      needs.github.result == 'success' &&
-      needs.scripts.result == 'success' &&
-      (github.event_name != 'workflow_dispatch' || github.event.inputs.skip_cd != 'true')
+      !contains(github.event.head_commit.message, '[skip-cd]')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -133,7 +326,7 @@ jobs:
       published: ${{ steps.after_tag.outputs.published }}
     steps:
       - name: Obter codigo fonte
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
           fetch-tags: true
@@ -144,10 +337,6 @@ jobs:
           git fetch --tags --force
           BEFORE="$(git describe --tags --abbrev=0 2>/dev/null || echo __none__)"
           echo "tag=${BEFORE}" >> "$GITHUB_OUTPUT"
-      - name: Sincronizar tags
-        uses: ./.github/actions/ci/sync-tags
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
       - name: Release semantica
         uses: ./.github/actions/ci/release
         with:
@@ -167,13 +356,13 @@ jobs:
 
   pipeline-summary:
     name: CI/CD - Resumo
-    needs: [commitlint, python, docker, github, scripts, release]
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [commitlint, python, docker, github, scripts, provenance, release]
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Obter codigo fonte
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Resumo do pipeline
         uses: ./.github/actions/shared/pipeline-summary
         with:

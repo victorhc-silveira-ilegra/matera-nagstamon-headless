@@ -14,6 +14,8 @@ _UNSUPPORTED = ("zabbix", "icinga", "centreon", "checkmk")
 
 
 class HttpMonitorProbeAdapter:
+    """Verifica via HTTP se um servidor de monitoramento está acessível."""
+
     def __init__(
         self,
         timeout_seconds: float,
@@ -23,6 +25,7 @@ class HttpMonitorProbeAdapter:
         self._transport = transport
 
     def probe(self, server: MonitorServer) -> bool:
+        """Verifica o acesso ao monitor e retorna o resultado da tentativa."""
         if self._is_unsupported(server):
             self._log_failed(server, error_type="unsupported")
             return False

@@ -1,0 +1,9 @@
+name: Segurança do código
+queries:
+  - uses: security-extended
+paths-ignore:
+  - tests
+  - '**/tests/**'
+  - vendor
+  - dist
+  - coverage

@@ -12,5 +12,6 @@ def log_event(
     exc_info: bool = False,
     **fields: Any,
 ) -> None:
+    """Emite um evento estruturado com os atributos fornecidos."""
     payload = {"event": event, **fields}
     logger.log(level, event, extra={"semantic": payload}, exc_info=exc_info)

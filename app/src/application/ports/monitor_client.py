@@ -8,4 +8,8 @@ from domain.entities.monitor_server import MonitorServer
 
 
 class MonitorClientPort(Protocol):
-    def fetch_all(self, servers: Sequence[MonitorServer]) -> Sequence[Alert]: ...
+    """Define a coleta de alertas de um conjunto de monitores."""
+
+    def fetch_all(self, servers: Sequence[MonitorServer]) -> Sequence[Alert]:
+        """Reúne alertas de todos os monitores recebidos."""
+        ...

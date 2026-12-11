@@ -4,17 +4,14 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "${REPO_ROOT}"
 
-chmod +x linters/git-hooks/bin/resolve_venv_python.sh linters/git-hooks/bin/python \
-  linters/git-hooks/commitlint.sh || true
-
+git rev-parse --is-inside-work-tree >/dev/null
 PYTHON_BIN="$(bash linters/git-hooks/bin/resolve_venv_python.sh)"
-"${PYTHON_BIN}" -m pip install -q pre-commit
-"${PYTHON_BIN}" -m pre_commit install -c .pre-commit-config.yaml
-"${PYTHON_BIN}" -m pre_commit install --hook-type commit-msg -c .pre-commit-config.yaml
-chmod +x linters/git-hooks/bin/pre-commit || true
-
-echo "[OK] pre-commit hooks instalados com ${PYTHON_BIN}"
-echo "[OK] Para rodar em todos os arquivos:"
-echo "     make app-pre-commit-run"
-echo "     # ou: .venv/bin/pre-commit run --all-files"
-echo "     # ou: linters/git-hooks/bin/pre-commit run --all-files"
+if ! "${PYTHON_BIN}" -m pre_commit --version >/dev/null 2>&1; then
+  echo "[ERRO] pre-commit ausente. Execute make app-install antes de instalar os hooks." >&2
+  exit 1
+fi
+if [[ "$(git config --get core.hooksPath || true)" == ".githooks" ]]; then
+  git config --local --unset core.hooksPath
+fi
+"${PYTHON_BIN}" -m pre_commit install --config .pre-commit-config.yaml
+echo "[OK] Hooks pre-commit, commit-msg e pre-push instalados."

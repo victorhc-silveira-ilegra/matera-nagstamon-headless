@@ -23,6 +23,7 @@ RE_WORKLOAD_IN_TEXT = re.compile(
 
 
 def canonicalize_target(raw: str) -> str:
+    """Normaliza o destino observado para construir chaves estáveis de alerta."""
     cleaned = raw.strip()
     if not cleaned:
         return ""
@@ -42,6 +43,7 @@ def canonicalize_target(raw: str) -> str:
 
 
 def normalize_service_base(raw: str) -> str:
+    """Normaliza o nome do serviço para correlacionar suas ocorrências."""
     cleaned = canonicalize_target(raw)
     if not cleaned:
         return ""
@@ -52,6 +54,8 @@ def normalize_service_base(raw: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class Alert:
+    """Representa uma ocorrência de monitoramento e suas chaves de correlação."""
+
     server: str
     severity: Severity
     alertname: str
@@ -92,11 +96,13 @@ class Alert:
         object.__setattr__(self, "environment", self.environment.strip().upper())
 
     def is_kubernetes(self) -> bool:
+        """Identifica alertas associados a um recurso do Kubernetes."""
         if RE_K8S_SERVER.search(self.server):
             return True
         return bool(RE_K8S_TERMS.search(f"{self.alertname} {self.host} {self.app}"))
 
     def canonical_workload(self) -> str:
+        """Retorna a identificação normalizada da carga afetada."""
         if self.is_kubernetes():
             full_text = f"{self.desc} {self.status_text}"
             match = RE_WORKLOAD_IN_TEXT.search(full_text)
@@ -116,6 +122,7 @@ class Alert:
         return normalize_service_base(self.host or self.app)
 
     def incident_key(self) -> str:
+        """Retorna a chave usada para correlacionar ocorrências do mesmo incidente."""
         if self.is_kubernetes():
             workload = self.canonical_workload() or "workload"
             return f"{self.server}\0k8s\0{workload}"
@@ -124,7 +131,9 @@ class Alert:
         return f"{self.server}\0{self.alertname}\0{app}\0{host}"
 
     def dedup_key(self) -> str:
+        """Retorna a chave usada para suprimir entregas repetidas."""
         return self.incident_key()
 
     def thread_key(self) -> str:
+        """Define o agrupamento de mensagens do alerta na conversa."""
         return self.incident_key().replace("\0", ":")[:400]

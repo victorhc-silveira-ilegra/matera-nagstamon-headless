@@ -40,7 +40,10 @@ def _wav_bytes() -> bytes:
 
 
 class PopenAlertSound:
+    """Aciona o player de áudio por meio de um processo local."""
+
     def play_new_alert(self) -> None:
+        """Dispara a notificação sonora configurada para um novo alerta."""
         player = which("paplay") or which("aplay")
         if player is None:
             log_event(

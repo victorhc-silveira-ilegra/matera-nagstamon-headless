@@ -28,6 +28,8 @@ def _parse_at(raw: object) -> datetime | None:
 
 
 class FileAlertDispatchLedger:
+    """Persiste chaves de entrega entre ciclos usando um arquivo."""
+
     def __init__(
         self,
         path: Path,
@@ -104,6 +106,7 @@ class FileAlertDispatchLedger:
         window_minutes: int,
         started_at: datetime | None = None,
     ) -> bool:
+        """Tenta reservar uma chave de alerta para evitar o envio duplicado."""
         _ = window_minutes
         with self._exclusive():
             records = self._prune(
@@ -134,6 +137,7 @@ class FileAlertDispatchLedger:
         now: datetime,
         meta: dict[str, str] | None = None,
     ) -> None:
+        """Confirma a reserva depois que a entrega foi concluída."""
         with self._exclusive():
             records = self._load()
             entry: Record = {"status": STATUS_SENT, "at": now.isoformat()}
@@ -143,6 +147,7 @@ class FileAlertDispatchLedger:
             self._dump(records)
 
     def release(self, *, fingerprint: str) -> None:
+        """Libera uma reserva para que um próximo ciclo possa tentar o envio."""
         with self._exclusive():
             records = self._load()
             records.pop(fingerprint, None)
@@ -156,6 +161,7 @@ class FileAlertDispatchLedger:
         window_minutes: int,
         polled_servers: frozenset[str] | None = None,
     ) -> list[dict[str, str]]:
+        """Reconcilia as chaves do registro com os alertas ainda ativos."""
         sent_cutoff = now - timedelta(minutes=window_minutes)
         pending_cutoff = now - timedelta(seconds=self._pending_ttl_seconds)
         resolved_list: list[dict[str, str]] = []

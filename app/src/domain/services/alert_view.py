@@ -36,14 +36,17 @@ def _aware(instant: datetime) -> datetime:
 
 
 def format_timestamp(instant: datetime, timezone: ZoneInfo) -> str:
+    """Formata a referência temporal para exibição no cartão de alerta."""
     return _aware(instant).astimezone(timezone).strftime("%Y-%m-%d %H:%M:%S %z")
 
 
 def format_started_clock(instant: datetime, timezone: ZoneInfo) -> str:
+    """Converte o início da ocorrência para o horário exibido no cartão."""
     return _aware(instant).astimezone(timezone).strftime("%d/%m/%Y - %H:%M:%S")
 
 
 def format_clock_time(instant: datetime, timezone: ZoneInfo) -> str:
+    """Formata a hora de uma referência temporal do alerta."""
     return _aware(instant).astimezone(timezone).strftime("%d/%m/%Y - %H:%M:%S")
 
 
@@ -53,6 +56,7 @@ def started_instant(
     duration_str: str,
     fetched_at: datetime,
 ) -> datetime | None:
+    """Resolve o instante de início informado pela origem de monitoramento."""
     if starts_at is not None:
         return _aware(starts_at)
     parsed = parse_duration_seconds(duration_str)
@@ -68,6 +72,7 @@ def format_alarm_start(
     fetched_at: datetime,
     timezone: ZoneInfo,
 ) -> str:
+    """Renderiza a informação de início do alarme para o operador."""
     start = started_instant(
         starts_at=starts_at,
         duration_str=duration_str,
@@ -86,6 +91,7 @@ def format_started(
     fetched_at: datetime,
     timezone: ZoneInfo,
 ) -> str:
+    """Renderiza o valor de início usado no texto do alerta."""
     start = started_instant(
         starts_at=starts_at,
         duration_str=duration_str,
@@ -102,6 +108,7 @@ def format_duration(
     starts_at: datetime | None,
     fetched_at: datetime,
 ) -> str:
+    """Formata o tempo decorrido para a visualização operacional."""
     text = " ".join(duration_str.split())
     if text:
         return text
@@ -117,6 +124,7 @@ def format_duration(
 
 
 def detect_environment(alert: Alert) -> str:
+    """Determina o ambiente a partir das informações do alerta."""
     if alert.environment and alert.environment != MISSING:
         normalized = _ENV_NORMALIZE.get(alert.environment.upper())
         return normalized or alert.environment.upper()
@@ -124,6 +132,7 @@ def detect_environment(alert: Alert) -> str:
 
 
 def environment_from_names(*names: str) -> str:
+    """Infere o ambiente pelas convenções de nomes das origens."""
     for text in names:
         if not text:
             continue
@@ -136,6 +145,7 @@ def environment_from_names(*names: str) -> str:
 
 
 def sla_criticality(alert: Alert) -> str:
+    """Extrai a criticidade de SLA para apresentação."""
     needed = hold_seconds(alert)
     if needed == 600:
         return "Muito Crítico (Carência: 10m)"
@@ -152,6 +162,7 @@ def sla_elapsed(
     duration_str: str,
     fetched_at: datetime,
 ) -> str:
+    """Extrai a informação de tempo decorrido usada no SLA."""
     start = started_instant(
         starts_at=starts_at,
         duration_str=duration_str,
@@ -167,10 +178,12 @@ def sla_elapsed(
 
 
 def sla_incident_id(alert: Alert) -> str:
+    """Extrai o identificador de incidente usado no contexto de SLA."""
     return f"{alert.server}/{alert.alertname}/{host_value(alert)}"
 
 
 def display_value(value: str) -> str:
+    """Seleciona a representação de um valor para o cartão de alerta."""
     text = value.strip()
     if len(text) >= 2 and text[0] == text[-1] and text[0] in {"'", '"'}:
         text = text[1:-1].strip()
@@ -180,6 +193,7 @@ def display_value(value: str) -> str:
 
 
 def host_value(alert: Alert) -> str:
+    """Seleciona o identificador de host mais útil para exibição."""
     host = display_value(alert.host)
     if host != MISSING:
         return host
@@ -187,6 +201,7 @@ def host_value(alert: Alert) -> str:
 
 
 def status_information(alert: Alert) -> str:
+    """Extrai as informações de estado relevantes para o cartão."""
     info = display_value(alert.status_text)
     if info != MISSING:
         return info
@@ -204,6 +219,7 @@ def _markup_value(value: str) -> str:
 
 
 def labeled_value(label: str, value: str) -> str:
+    """Renderiza o valor opcional acompanhado de seu rótulo."""
     val = _markup_value(value).strip() or MISSING
     return f"*{label}:* {val}"
 
@@ -223,6 +239,7 @@ def render_alert_card(
     fetched_at: datetime,
     timezone: ZoneInfo,
 ) -> str:
+    """Renderiza um cartão a partir dos dados normalizados de alerta."""
     duration = format_duration(
         duration_str=alert.duration_str,
         starts_at=alert.starts_at,
@@ -267,6 +284,7 @@ def render_effective_alerts(
     fetched_at: datetime,
     timezone: ZoneInfo | None = None,
 ) -> str:
+    """Renderiza a lista operacional dos alertas efetivos."""
     if not alerts:
         return ""
     zone = timezone or DISPLAY_TIMEZONE

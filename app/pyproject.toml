@@ -19,6 +19,11 @@ dev = [
   "ruff==0.16.2",
   "mypy==2.3.0",
   "vulture==2.16",
+  "interrogate==1.7.0",
+  "radon==6.0.1",
+  "diff-cover==12.0.0",
+  "pip-licenses==6.0.1",
+  "mutmut==3.10.0",
   "bandit==1.9.4",
   "pip-audit==2.10.1",
   "pytest==9.1.1",
@@ -67,6 +72,10 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "N"]
 
+[tool.ruff.lint.per-file-ignores]
+"run.py" = ["E402"]
+"**/operations/clean_workspace.py" = ["E402"]
+
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
@@ -82,8 +91,27 @@ exclude = ["tests/", "scripts/"]
 
 [tool.bandit]
 exclude_dirs = ["tests", "scripts"]
-skips = ["B101", "B404", "B501", "B603"]
+skips = ["B101", "B404", "B603"]
 
 [tool.vulture]
 min_confidence = 80
 paths = ["src"]
+
+[tool.interrogate]
+fail-under = 100
+ignore-module = true
+ignore-init-method = true
+ignore-init-module = true
+ignore-magic = true
+ignore-private = true
+ignore-semiprivate = true
+ignore-nested-functions = true
+ignore-nested-classes = true
+omit-covered-files = true
+
+[tool.mutmut]
+source_paths = ["src"]
+only_mutate = ["src/domain/services/alert_hold.py"]
+also_copy = ["tests", "pyproject.toml"]
+pytest_add_cli_args = ["-o", "addopts=", "-p", "no:cov"]
+pytest_add_cli_args_test_selection = ["tests/unit/domain/test_alert_hold.py"]

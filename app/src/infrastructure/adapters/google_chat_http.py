@@ -24,10 +24,14 @@ logger = logging.getLogger(__name__)
 
 
 class GoogleChatDeliveryError(RuntimeError):
+    """Sinaliza que a mensagem não pôde ser entregue ao Google Chat."""
+
     pass
 
 
 class GoogleChatWebhookSink:
+    """Entrega alertas e mensagens via webhook do Google Chat."""
+
     def __init__(
         self,
         webhook_url: str,
@@ -42,7 +46,7 @@ class GoogleChatWebhookSink:
         self._lock = threading.Lock()
         resolved_transport = transport
         if resolved_transport is None and proxy:
-            resolved_transport = DnsResolvingProxyTransport(proxy=proxy, verify=False)
+            resolved_transport = DnsResolvingProxyTransport(proxy=proxy, verify=True)
         self._client = httpx.Client(
             timeout=timeout_seconds,
             proxy=None if resolved_transport is not None else (proxy or None),
@@ -57,6 +61,7 @@ class GoogleChatWebhookSink:
         fetched_at: datetime,
         thread_key: str | None = None,
     ) -> None:
+        """Envia o alerta estruturado pelo canal de saída configurado."""
         if not alerts:
             return
         text = render_effective_alerts(alerts, fetched_at, self._timezone)
@@ -71,6 +76,7 @@ class GoogleChatWebhookSink:
         *,
         thread_key: str | None = None,
     ) -> None:
+        """Envia uma mensagem operacional pelo canal configurado."""
         if not text.strip():
             return
         payload: dict[str, object] = {"text": text}

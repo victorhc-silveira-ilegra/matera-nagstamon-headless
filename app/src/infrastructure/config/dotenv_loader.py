@@ -4,6 +4,7 @@ from pathlib import Path
 
 
 def load_dotenv_file(path: Path, *, override: bool = False) -> None:
+    """Carrega a configuração de ambiente do arquivo indicado."""
     import os
 
     if not path.is_file():
@@ -26,6 +27,7 @@ def load_dotenv_file(path: Path, *, override: bool = False) -> None:
 def load_project_dotenv(
     *, override: bool = False, start: Path | None = None
 ) -> Path | None:
+    """Localiza e carrega a configuração de ambiente do projeto."""
     here = (start or Path(__file__)).resolve()
     for parent in here.parents:
         candidate = parent / ".env"

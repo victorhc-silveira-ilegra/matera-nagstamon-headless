@@ -44,6 +44,7 @@ def hold_seconds(
     critical: int = HOLD_CRITICAL_SECONDS,
     warning: int = HOLD_WARNING_SECONDS,
 ) -> int | None:
+    """Determina o tempo de espera aplicável antes de entregar o alerta."""
     if alert.severity.value not in _PAGING:
         return None
     text = _haystack(alert)

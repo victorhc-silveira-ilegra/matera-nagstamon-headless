@@ -220,6 +220,8 @@ def _alerts_from_html(server: MonitorServer, html: str) -> list[Alert]:
 
 
 class NagiosCgiHttpClient:
+    """Consulta Nagios CGI e normaliza as ocorrências retornadas."""
+
     def __init__(
         self,
         timeout_seconds: float,
@@ -231,6 +233,7 @@ class NagiosCgiHttpClient:
         self._circuit_breaker = circuit_breaker
 
     def fetch(self, server: MonitorServer) -> list[Alert]:
+        """Consulta o servidor fornecido e converte a resposta em ocorrências."""
         url = f"{server.url.rstrip('/')}{CGI_SUFFIX}"
         client = build_http_client(server, self._timeout_seconds, self._transport)
         now_dt = datetime.now().astimezone()

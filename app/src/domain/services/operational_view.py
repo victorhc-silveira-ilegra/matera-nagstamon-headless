@@ -36,6 +36,7 @@ def render_resolved_alert(
     duration_minutes: int | None = None,
     timezone: ZoneInfo | None = None,
 ) -> str:
+    """Produz o texto operacional para uma ocorrência encerrada."""
     zone = timezone or DISPLAY_TIMEZONE
     identifier_label = (
         "ID do incidente" if display_incident_id else "Referência do registro"
@@ -73,6 +74,7 @@ def render_heartbeat(
     checked_at: datetime,
     timezone: ZoneInfo | None = None,
 ) -> str:
+    """Produz o texto de confirmação de atividade do monitoramento."""
     zone = timezone or DISPLAY_TIMEZONE
     clients = sorted(
         {client_display_name(display_value(alert.server)) for alert in alerts}

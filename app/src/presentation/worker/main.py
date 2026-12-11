@@ -42,6 +42,7 @@ logger = logging.getLogger(__name__)
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Define as opções aceitas pelo processo de monitoramento."""
     parser = argparse.ArgumentParser(
         prog="nagstamon-headless",
         description="Daemon headless de alertas efetivos (Alertmanager / Nagios CGI)",
@@ -77,6 +78,7 @@ def _dispatch_ledger(
 
 
 def build_use_case(settings: Settings) -> PollMonitorsUseCase:
+    """Monta o caso de uso com os adaptadores selecionados."""
     timeout = settings.http_timeout_seconds
     sound = PopenAlertSound() if settings.sound_enabled else None
     clock = SystemClock()
@@ -139,6 +141,7 @@ def build_use_case(settings: Settings) -> PollMonitorsUseCase:
 def run_cycle(
     use_case: PollMonitorsUseCase, *, heartbeat: bool = True
 ) -> PollCycleResult:
+    """Executa um ciclo e entrega seu resultado ao controle do processo."""
     if heartbeat:
         log_event(logger, logging.INFO, POLL_CYCLE_STARTED)
     started_at = time.monotonic()
@@ -186,6 +189,7 @@ def run(
     settings: Settings | None = None,
     cycle_guard: CycleGuard | None = None,
 ) -> int:
+    """Executa a operação com as opções já processadas pela CLI."""
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
@@ -249,4 +253,5 @@ def run(
 
 
 def main() -> None:
+    """Processa a entrada da CLI e sinaliza o resultado pelo código de saída."""
     raise SystemExit(run())

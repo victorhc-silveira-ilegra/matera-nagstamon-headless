@@ -61,6 +61,7 @@ CLIENT_NAMES = {
 
 
 def client_display_name(server_name: str) -> str:
+    """Resolve o nome de apresentação do cliente no alerta."""
     original = server_name.strip()
     normalized = original.casefold().removeprefix("alertmanager-")
     for prefix, label in CLIENT_NAMES.items():

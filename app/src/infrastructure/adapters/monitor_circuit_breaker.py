@@ -5,6 +5,8 @@ from datetime import datetime, timedelta
 
 
 class MonitorCircuitBreaker:
+    """Controla quando os monitores que falharam podem ser consultados novamente."""
+
     def __init__(
         self,
         max_failures: int = 3,
@@ -17,6 +19,7 @@ class MonitorCircuitBreaker:
         self._open_until: dict[str, datetime] = {}
 
     def is_available(self, server_name: str, now: datetime) -> bool:
+        """Verifica se o circuito permite uma nova tentativa para o monitor."""
         with self._lock:
             open_until = self._open_until.get(server_name)
             if open_until is None:
@@ -27,11 +30,13 @@ class MonitorCircuitBreaker:
             return False
 
     def record_success(self, server_name: str) -> None:
+        """Reinicia o estado de falhas da origem após uma coleta bem-sucedida."""
         with self._lock:
             self._failures.pop(server_name, None)
             self._open_until.pop(server_name, None)
 
     def record_failure(self, server_name: str, now: datetime) -> None:
+        """Registra uma falha da origem para aplicar a espera de proteção."""
         with self._lock:
             count = self._failures.get(server_name, 0) + 1
             self._failures[server_name] = count

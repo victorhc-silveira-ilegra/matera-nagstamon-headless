@@ -1,0 +1,5 @@
+{
+  "app/src/domain/services/alert_filter.py:AlertFilterPolicy.is_filtered": 31,
+  "app/src/infrastructure/adapters/alertmanager_http.py:_to_alert": 28,
+  "app/src/infrastructure/adapters/nagios_cgi_http.py:_alerts_from_html": 50
+}

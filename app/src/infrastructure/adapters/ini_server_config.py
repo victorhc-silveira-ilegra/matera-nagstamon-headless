@@ -21,17 +21,22 @@ _ENABLED_LINE_RE = re.compile(r"(?im)^([ \t]*enabled[ \t]*=)[^\r\n]*")
 
 
 class IniServerConfigAdapter:
+    """Lê e atualiza monitores nos arquivos INI do Nagstamon."""
+
     def __init__(self, servers_dir: Path, default_proxy: str) -> None:
         self._servers_dir = servers_dir
         self._default_proxy = default_proxy
 
     def list_enabled(self) -> list[MonitorServer]:
+        """Retorna somente os monitores habilitados para o ciclo."""
         return self._list(require_enabled=True)
 
     def list_all(self) -> list[MonitorServer]:
+        """Retorna todos os monitores conhecidos pela configuração."""
         return self._list(require_enabled=False)
 
     def set_enabled(self, name: str, enabled: bool) -> None:
+        """Persiste o estado de habilitação do monitor informado."""
         path = self._path_for_name(name)
         if path is None:
             log_event(

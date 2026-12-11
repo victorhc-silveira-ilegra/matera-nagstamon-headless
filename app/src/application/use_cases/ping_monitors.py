@@ -9,6 +9,8 @@ from application.ports.server_config import ServerConfigPort
 
 @dataclass(frozen=True, slots=True)
 class PingMonitorsResult:
+    """Resume o resultado das verificações de conectividade dos monitores."""
+
     servers_count: int
     reachable: int
     unreachable: int
@@ -17,6 +19,8 @@ class PingMonitorsResult:
 
 
 class PingMonitorsUseCase:
+    """Verifica os monitores e registra sua capacidade de atender ao polling."""
+
     def __init__(
         self,
         server_config: ServerConfigPort,
@@ -28,6 +32,7 @@ class PingMonitorsUseCase:
         self._max_workers = max(1, max_workers)
 
     def execute(self) -> PingMonitorsResult:
+        """Executa o caso de uso com as dependências fornecidas pelo chamador."""
         servers = list(self._server_config.list_all())
         if not servers:
             return PingMonitorsResult(

@@ -5,4 +5,8 @@ from typing import Protocol
 
 
 class ClockPort(Protocol):
-    def now(self) -> datetime: ...
+    """Define a origem do instante atual para as regras temporais."""
+
+    def now(self) -> datetime:
+        """Fornece o instante atual ao chamador."""
+        ...

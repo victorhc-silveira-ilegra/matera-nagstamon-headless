@@ -14,7 +14,7 @@ python -m pip install --upgrade pip
 python -m pip install -r app/requirements.txt -r app/requirements-dev.txt
 python -m pip install -e app
 
-if [[ -d .git ]]; then
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   bash linters/git-hooks/install.sh
 else
   echo "[AVISO] Sem repositorio git; hooks nao instalados."

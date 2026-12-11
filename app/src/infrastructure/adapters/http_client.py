@@ -14,7 +14,12 @@ logger = logging.getLogger(__name__)
 
 
 class DnsResolvingProxyTransport(httpx.HTTPTransport):
+    """Resolve DNS local para HTTP e preserva o hostname TLS no proxy."""
+
     def handle_request(self, request: httpx.Request) -> httpx.Response:
+        """Encaminha a requisição usando o transporte de rede configurado."""
+        if request.url.scheme == "https":
+            return super().handle_request(request)
         host = request.url.host
         try:
             ip = socket.gethostbyname(host)
@@ -31,21 +36,20 @@ def build_http_client(
     timeout_seconds: float,
     transport: httpx.BaseTransport | None = None,
 ) -> httpx.Client:
+    """Configura o cliente HTTP usado pelos adaptadores de monitoramento."""
     auth: tuple[str, str] | None = None
     if server.username and server.password:
         auth = (server.username, server.password)
     resolved_transport = transport
     if resolved_transport is None and server.proxy:
-        resolved_transport = DnsResolvingProxyTransport(
-            proxy=server.proxy, verify=False
-        )
+        resolved_transport = DnsResolvingProxyTransport(proxy=server.proxy, verify=True)
     return httpx.Client(
         timeout=timeout_seconds,
         proxy=None if resolved_transport is not None else (server.proxy or None),
         auth=auth,
         transport=resolved_transport,
         headers=USER_AGENT,
-        verify=False,
+        verify=True,
     )
 
 
@@ -56,6 +60,7 @@ def log_fetch_failed(
     http_status: int | None = None,
     exc_info: bool = False,
 ) -> None:
+    """Registra a falha de coleta com contexto seguro para diagnóstico."""
     fields: dict[str, object] = {
         "server_name": server.name,
         "monitor_host": redact_url(server.url),

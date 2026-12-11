@@ -10,6 +10,7 @@ def correlate_blast_radius(
     alerts: Sequence[Alert],
     threshold: int = 5,
 ) -> list[Alert]:
+    """Correlaciona alertas relacionados para estimar o impacto agregado."""
     if threshold <= 1 or not alerts:
         return list(alerts)
     by_node: dict[tuple[str, str], list[Alert]] = {}

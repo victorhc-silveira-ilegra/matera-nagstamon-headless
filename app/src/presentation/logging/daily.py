@@ -18,6 +18,7 @@ NOISE_EVENT_LINE = re.compile(
 
 
 def resolve_log_timezone(name: str | None) -> ZoneInfo:
+    """Resolve o fuso horário usado na rotação dos arquivos diários."""
     raw = (name or "").strip() or DEFAULT_LOG_TIMEZONE
     try:
         return ZoneInfo(raw)
@@ -26,14 +27,17 @@ def resolve_log_timezone(name: str | None) -> ZoneInfo:
 
 
 def daily_log_name(day: date) -> str:
+    """Calcula o nome do arquivo de log para o dia de referência."""
     return f"{DAILY_LOG_PREFIX}{day.isoformat()}{DAILY_LOG_SUFFIX}"
 
 
 def is_noise_event_line(line: str) -> bool:
+    """Identifica mensagens que podem ser omitidas da saída operacional."""
     return NOISE_EVENT_LINE.search(line) is not None
 
 
 def stale_daily_log_paths(logs_dir: Path, today: date) -> list[Path]:
+    """Lista os arquivos diários elegíveis para remoção pela retenção."""
     keep = daily_log_name(today)
     if not logs_dir.is_dir():
         return []
@@ -46,6 +50,8 @@ def stale_daily_log_paths(logs_dir: Path, today: date) -> list[Path]:
 
 
 class DailyLogFile:
+    """Encaminha a escrita ao arquivo correspondente ao dia atual."""
+
     def __init__(
         self,
         directory: Path,
@@ -65,6 +71,7 @@ class DailyLogFile:
         return datetime.now(self._timezone)
 
     def write(self, data: str) -> int:
+        """Encaminha o conteúdo ao destino configurado."""
         if not data:
             return 0
         self._ensure()
@@ -74,10 +81,12 @@ class DailyLogFile:
         return written
 
     def flush(self) -> None:
+        """Entrega os dados pendentes aos destinos de log configurados."""
         if self._handle is not None:
             self._handle.flush()
 
     def close(self) -> None:
+        """Fecha o destino de log e encerra o uso do recurso."""
         if self._handle is None:
             return
         self._handle.close()
@@ -96,12 +105,15 @@ class DailyLogFile:
 
 
 class TeeStream:
+    """Replica a saída para o terminal e para o arquivo de log."""
+
     def __init__(self, primary: TextIO, secondary: DailyLogFile) -> None:
         self._primary = primary
         self._secondary = secondary
         self._pending = ""
 
     def write(self, data: str) -> int:
+        """Encaminha o conteúdo ao destino configurado."""
         self._primary.write(data)
         self._pending += data
         while "\n" in self._pending:
@@ -111,6 +123,7 @@ class TeeStream:
         return len(data)
 
     def flush(self) -> None:
+        """Entrega os dados pendentes aos destinos de log configurados."""
         self._primary.flush()
         if self._pending:
             if not is_noise_event_line(self._pending):
@@ -119,6 +132,7 @@ class TeeStream:
         self._secondary.flush()
 
     def isatty(self) -> bool:
+        """Informa se a saída primária está conectada a um terminal."""
         checker = getattr(self._primary, "isatty", None)
         if checker is None:
             return False
@@ -126,15 +140,18 @@ class TeeStream:
 
     @property
     def encoding(self) -> str:
+        """Expõe a codificação da saída primária ao runtime."""
         return str(getattr(self._primary, "encoding", None) or "utf-8")
 
     @property
     def errors(self) -> str | None:
+        """Expõe a política de erro de codificação da saída primária."""
         value = getattr(self._primary, "errors", None)
         return value if isinstance(value, str) else None
 
     @property
     def closed(self) -> bool:
+        """Informa se a saída primária foi fechada."""
         return bool(getattr(self._primary, "closed", False))
 
 
@@ -145,6 +162,7 @@ def attach_daily_stdio(
     stdout: TextIO | None = None,
     stderr: TextIO | None = None,
 ) -> DailyLogFile:
+    """Conecta stdout e stderr à saída diária de logs."""
     daily = DailyLogFile(directory, timezone)
     out = stdout if stdout is not None else sys.stdout
     err = stderr if stderr is not None else sys.stderr

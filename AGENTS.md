@@ -65,3 +65,5 @@ make docker-down
 - Não utilizar nem portar a interface gráfica desktop Qt do Nagstamon original.
 - Não implementar drivers para sistemas de monitoramento além de Alertmanager e Nagios CGI.
 - Não rotear alertas para ferramentas de ticketing além dos canais canônicos homologados (stdout e Google Chat).
+
+**Docstrings Python**: Documente os símbolos públicos da aplicação e das automações com docstrings concisas sobre seu contrato. O gate Interrogate exige 100% nesse escopo.

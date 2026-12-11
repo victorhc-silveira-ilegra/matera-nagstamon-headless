@@ -8,6 +8,8 @@ from domain.entities.alert import Alert
 
 
 class CompositeAlertSink:
+    """Distribui mensagens aos destinos configurados."""
+
     def __init__(self, *sinks: AlertSinkPort) -> None:
         self._sinks = sinks
 
@@ -18,6 +20,7 @@ class CompositeAlertSink:
         fetched_at: datetime,
         thread_key: str | None = None,
     ) -> None:
+        """Envia o alerta estruturado pelo canal de saída configurado."""
         for sink in self._sinks:
             sink.publish(alerts, fetched_at=fetched_at, thread_key=thread_key)
 
@@ -27,5 +30,6 @@ class CompositeAlertSink:
         *,
         thread_key: str | None = None,
     ) -> None:
+        """Envia uma mensagem operacional pelo canal configurado."""
         for sink in self._sinks:
             sink.publish_text(text, thread_key=thread_key)

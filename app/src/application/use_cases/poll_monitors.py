@@ -20,6 +20,8 @@ from domain.services.operational_view import render_heartbeat, render_resolved_a
 
 @dataclass(frozen=True, slots=True)
 class PollCycleResult:
+    """Resume os resultados observados durante um ciclo de monitoramento."""
+
     servers_count: int
     alerts_count: int
     claimed_count: int = 0
@@ -27,6 +29,7 @@ class PollCycleResult:
 
 
 def fingerprint_for(alert: Alert) -> str:
+    """Calcula a chave estável usada para identificar o estado do alerta."""
     return hashlib.sha256(alert.dedup_key().encode()).hexdigest()
 
 
@@ -67,6 +70,8 @@ def _unique_by_dedup_key(alerts: Sequence[Alert]) -> tuple[list[Alert], int]:
 
 
 class PollMonitorsUseCase:
+    """Coordena coleta, filtragem, deduplicação e entrega de alertas no ciclo."""
+
     def __init__(
         self,
         server_config: ServerConfigPort,
@@ -173,6 +178,7 @@ class PollMonitorsUseCase:
             self._alert_sink.publish_text(text, thread_key=thread_key)
 
     def execute(self) -> PollCycleResult:
+        """Executa o caso de uso com as dependências fornecidas pelo chamador."""
         servers = list(self._server_config.list_enabled())
         raw_alerts = list(self._monitor_client.fetch_all(servers))
         now = self._clock.now()

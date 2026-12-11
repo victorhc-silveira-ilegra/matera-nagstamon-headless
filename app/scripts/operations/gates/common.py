@@ -25,17 +25,19 @@ _CACHE_NAMES = (
     ".mypy_cache",
 )
 STAGE_MODULES: dict[str, tuple[str, ...]] = {
-    "lint": ("ruff", "mypy", "vulture"),
+    "lint": ("ruff", "mypy", "vulture", "interrogate"),
     "test": ("coverage", "pytest", "xdist", "pytest_cov"),
     "pytest": ("coverage", "pytest", "xdist", "pytest_cov"),
     "security": ("bandit", "pip_audit"),
     "validate": (),
-    "build": (),
+    "build": ("build",),
     "clean": (),
 }
 
 
 def build_safe_remove() -> RemoveFn:
+    """Cria a operação de limpeza usada para remover caches e artefatos."""
+
     def safe_remove(path: Path) -> None:
         try:
             if path.is_dir():
@@ -51,6 +53,7 @@ def build_safe_remove() -> RemoveFn:
 
 
 def run_tool(module: str, args: list[str], description: str) -> None:
+    """Invoca o módulo com o mesmo interpretador Python do gate."""
     print(f"\n>>> Executando: {description}")
     command = [sys.executable, "-m", module, *args]
     if _VERBOSE:
@@ -66,6 +69,7 @@ def run_cmd(
     env: dict[str, str] | None = None,
     check: bool = True,
 ) -> subprocess.CompletedProcess[str]:
+    """Executa o comando do gate e conserva a saída para diagnóstico."""
     print(f"\n>>> Executando: {description}")
     if _VERBOSE:
         print(f"Command: {' '.join(command)}")
@@ -80,6 +84,7 @@ def run_cmd(
 
 
 def require_binary(name: str) -> str:
+    """Resolve o executável obrigatório no PATH ou encerra a etapa."""
     path = shutil.which(name)
     if path is None:
         print(f"\n[ERRO] Binario '{name}' nao encontrado no PATH")
@@ -88,10 +93,12 @@ def require_binary(name: str) -> str:
 
 
 def stage_ok(message: str) -> None:
+    """Registra no log a conclusão bem-sucedida da verificação."""
     print(f"\n[OK] {message}")
 
 
 def clean_named_caches(scan_root: Path, safe_remove: RemoveFn) -> None:
+    """Remove os diretórios de cache conhecidos dentro da raiz indicada."""
     for name in _CACHE_NAMES:
         candidate = scan_root / name
         if candidate.exists():
@@ -99,6 +106,7 @@ def clean_named_caches(scan_root: Path, safe_remove: RemoveFn) -> None:
 
 
 def clean_python_artifacts(scan_root: Path, safe_remove: RemoveFn) -> None:
+    """Remove artefatos gerados pelo empacotamento ou execução Python."""
     for root, dirs, files in os.walk(scan_root):
         dirs[:] = [entry for entry in dirs if entry not in _SKIP_WALK_DIRS]
         for entry in list(dirs):
