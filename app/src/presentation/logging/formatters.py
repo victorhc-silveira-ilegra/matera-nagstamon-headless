@@ -13,7 +13,10 @@ def _semantic_fields(record: logging.LogRecord) -> dict[str, Any]:
 
 
 class TextSemanticFormatter(logging.Formatter):
+    """Renderiza os eventos estruturados em texto para leitura operacional."""
+
     def format(self, record: logging.LogRecord) -> str:
+        """Converte um registro de log no formato configurado pelo adaptador."""
         fields = _semantic_fields(record)
         event = str(fields.pop("event", record.getMessage()))
         parts = [
@@ -28,7 +31,10 @@ class TextSemanticFormatter(logging.Formatter):
 
 
 class JsonSemanticFormatter(logging.Formatter):
+    """Serializa os eventos estruturados no formato JSON."""
+
     def format(self, record: logging.LogRecord) -> str:
+        """Converte um registro de log no formato configurado pelo adaptador."""
         fields = _semantic_fields(record)
         payload = {
             "ts": self.formatTime(record, self.datefmt),

@@ -18,6 +18,16 @@ No GitHub Actions, Commitlint valida as mensagens em ordem e bloqueia os jobs se
 
 O gate Python exige 100% de linhas e desvios. O build gera os pacotes Python e a imagem local `nagstamon-headless:ci`.
 
+## Proteção, documentação e artefatos
+
+O check `CI - Gate obrigatório` exige sucesso explícito de todos os jobs de qualidade para permitir a integração em `main`. A release publica uma tag no commit aprovado e registra o histórico nas notas do GitHub Releases. A branch principal recebe alterações de código pelo fluxo de PR.
+
+Ruff verifica estilo e formato e Vulture verifica código não usado dentro do escopo Python do projeto. Interrogate exige 100% de docstrings nos símbolos públicos da aplicação e das automações. Testes, nomes privados, métodos especiais e funções locais aninhadas ficam fora do escopo de documentação.
+
+Os builds arquivam seus artefatos e inventários de dependências. Em pushes para `main`, o job de proveniência atesta os artefatos e os SBOMs antes da release.
+
+O gate Docker constrói a imagem e faz smoke sem acesso à rede. Trivy bloqueia vulnerabilidades críticas e vulnerabilidades altas com correção disponível. O relatório completo de achados altos e críticos acompanha o artefato do CI.
+
 ## Governança de Commits e Release Semântica
 
 - **Conventional Commits**: Padrão obrigatório verificado por hook local do Commitlint (`linters/commitlint.config.mjs`). Commits que não respeitem a especificação são rejeitados antes do push.
@@ -25,4 +35,4 @@ O gate Python exige 100% de linhas e desvios. O build gera os pacotes Python e a
   - `feat:` gera incremento `minor` de versão.
   - `fix:` gera incremento `patch` de versão.
   - `feat!:`, `fix!:` ou rodapé `BREAKING CHANGE:` geram incremento `major`.
-  - Atualização automática do histórico em [docs/CHANGELOG.md](CHANGELOG.md) e publicação de GitHub Release com as notas correspondentes.
+  - Publicação das notas e do histórico de versões no GitHub Releases.

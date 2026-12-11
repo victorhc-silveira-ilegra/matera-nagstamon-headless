@@ -72,6 +72,7 @@ DEFAULT_WEEKDAYS = (0, 1, 2, 3, 4)
 
 
 def parse_duration_seconds(raw: str) -> int | None:
+    """Interpreta uma duração de alerta e converte seu valor para segundos."""
     total = 0
     seen = False
     for token in raw.lower().replace(",", " ").split():
@@ -115,6 +116,8 @@ def _is_kubernetes_noise(alert: Alert) -> bool:
 
 
 class AlertFilterPolicy:
+    """Determina os alertas aptos a aparecer em um ciclo de monitoramento."""
+
     def __init__(
         self,
         *,
@@ -156,6 +159,7 @@ class AlertFilterPolicy:
         return self._window_start <= local.time() <= self._window_end
 
     def start_instant(self, alert: Alert, now: datetime) -> datetime | None:
+        """Resolve o instante que serve de referência para a idade do alerta."""
         if alert.starts_at is not None:
             return _aware(alert.starts_at)
         parsed = parse_duration_seconds(alert.duration_str)
@@ -171,6 +175,7 @@ class AlertFilterPolicy:
         return self._in_daily_window(start)
 
     def is_filtered(self, alert: Alert, now: datetime) -> bool:
+        """Verifica se a ocorrência deve ser suprimida pelas regras de filtro."""
         if alert.acknowledged:
             return True
         if not alert.notifications_enabled:
@@ -237,4 +242,5 @@ class AlertFilterPolicy:
         return not self._in_daily_window(now)
 
     def apply(self, alerts: Sequence[Alert], now: datetime) -> list[Alert]:
+        """Filtra a coleção de ocorrências usando as regras do ciclo."""
         return [alert for alert in alerts if not self.is_filtered(alert, now)]

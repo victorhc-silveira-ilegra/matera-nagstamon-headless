@@ -7,8 +7,16 @@ from domain.entities.monitor_server import MonitorServer
 
 
 class ServerConfigPort(Protocol):
-    def list_enabled(self) -> Sequence[MonitorServer]: ...
+    """Define a leitura da configuração e o estado de habilitação dos monitores."""
 
-    def list_all(self) -> Sequence[MonitorServer]: ...
+    def list_enabled(self) -> Sequence[MonitorServer]:
+        """Retorna somente os monitores habilitados para o ciclo."""
+        ...
 
-    def set_enabled(self, name: str, enabled: bool) -> None: ...
+    def list_all(self) -> Sequence[MonitorServer]:
+        """Retorna todos os monitores conhecidos pela configuração."""
+        ...
+
+    def set_enabled(self, name: str, enabled: bool) -> None:
+        """Persiste o estado de habilitação do monitor informado."""
+        ...

@@ -16,11 +16,11 @@ if str(_APP_ROOT / "src") not in sys.path:
 from operations.gates import AREAS, STAGES, run_area_stage
 from operations.gates.python_area import ensure_project_python
 
-
 PIPELINE_STAGES = ("lint", "validate", "security", "test", "build")
 
 
 def main() -> int:
+    """Processa a entrada da CLI e sinaliza o resultado pelo código de saída."""
     parser = argparse.ArgumentParser(description="Gates de qualidade")
     parser.add_argument("--area", choices=[*AREAS, "all"], default="all")
     parser.add_argument("--stage", choices=STAGES, default="all")

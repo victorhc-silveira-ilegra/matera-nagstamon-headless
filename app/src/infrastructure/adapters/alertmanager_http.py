@@ -108,6 +108,8 @@ def _to_alert(server: MonitorServer, item: dict[str, Any]) -> Alert:
 
 
 class AlertmanagerHttpClient:
+    """Traduz a resposta HTTP do Alertmanager para alertas do domínio."""
+
     def __init__(
         self,
         timeout_seconds: float,
@@ -119,6 +121,7 @@ class AlertmanagerHttpClient:
         self._circuit_breaker = circuit_breaker
 
     def fetch(self, server: MonitorServer) -> list[Alert]:
+        """Consulta o servidor fornecido e converte a resposta em ocorrências."""
         url = (
             server.url
             if server.url.endswith("/api/v2/alerts")

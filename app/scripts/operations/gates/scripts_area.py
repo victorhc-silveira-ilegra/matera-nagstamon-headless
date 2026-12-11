@@ -29,6 +29,7 @@ def _shell_scripts() -> list[Path]:
 
 
 def lint() -> None:
+    """Executa a análise estática configurada para esta área."""
     scripts = _shell_scripts()
     if not scripts:
         print("\n[ERRO] Nenhum script shell encontrado")
@@ -47,20 +48,20 @@ def lint() -> None:
 
 
 def security() -> None:
+    """Verifica os padrões de credenciais nos scripts shell."""
     for script in _shell_scripts():
         text = script.read_text(encoding="utf-8", errors="replace")
         for match in _SECRET_PATTERN.finditer(text):
             value = match.group(2).strip()
             if value.startswith("$"):
                 continue
-            print(
-                f"\n[ERRO] Possivel segredo hardcoded em {script.relative_to(REPO_ROOT)}"
-            )
+            print(f"\n[ERRO] Possivel segredo em {script.relative_to(REPO_ROOT)}")
             raise SystemExit(1)
     stage_ok("Seguranca Scripts concluida")
 
 
 def test() -> None:
+    """Exercita a ajuda do Makefile e verifica os scripts operacionais."""
     run_cmd(
         ["make", "help"],
         description="make help",
@@ -74,6 +75,7 @@ def test() -> None:
 
 
 def validate() -> None:
+    """Confere a estrutura e a configuração esperadas na área."""
     makefile = REPO_ROOT / "Makefile"
     if not makefile.is_file():
         print("\n[ERRO] Makefile ausente")
@@ -88,6 +90,7 @@ def validate() -> None:
 
 
 def build() -> None:
+    """Verifica se os artefatos ou a estrutura da área podem ser gerados."""
     for script in _shell_scripts():
         run_cmd(
             ["bash", "-n", str(script)],

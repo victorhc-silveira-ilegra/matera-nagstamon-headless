@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 def resolve_servers_dir(
     settings: Settings, environ: Mapping[str, str] | None = None
 ) -> Path:
+    """Localiza o diretório que contém as configurações dos servidores."""
     env = os.environ if environ is None else environ
     host = env.get("HOST_SERVERS_DIR", "").strip()
     if host:
@@ -37,6 +38,7 @@ def resolve_servers_dir(
 def build_use_case(
     settings: Settings, servers_dir: Path | None = None
 ) -> PingMonitorsUseCase:
+    """Monta o caso de uso com os adaptadores selecionados."""
     if servers_dir is not None:
         directory = servers_dir
     else:
@@ -68,6 +70,7 @@ def run(
     use_case: PingMonitorsUseCase | None = None,
     settings: Settings | None = None,
 ) -> int:
+    """Executa a operação com as opções já processadas pela CLI."""
     try:
         resolved = settings or Settings.from_env()
         setup_logging(
@@ -118,6 +121,7 @@ def _emit_finished(result: PingMonitorsResult, started_at: float) -> None:
 
 
 def main() -> None:
+    """Processa a entrada da CLI e sinaliza o resultado pelo código de saída."""
     raise SystemExit(run())
 
 

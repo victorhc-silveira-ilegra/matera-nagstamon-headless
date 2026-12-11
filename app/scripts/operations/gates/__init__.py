@@ -58,6 +58,7 @@ def run_area_stage(
     coverage_fail_under: int = 100,
     light_clean: bool = False,
 ) -> None:
+    """Despacha a etapa selecionada para o gate da área tecnológica."""
     handlers = _DISPATCH.get(area)
     if handlers is None:
         print(f"\n[ERRO] Area desconhecida: {area}")

@@ -10,7 +10,10 @@ _CONFIGURED = False
 
 
 class ImmediateFileHandler(logging.FileHandler):
+    """Garante a entrega imediata de eventos ao arquivo de log."""
+
     def emit(self, record: logging.LogRecord) -> None:
+        """Grava o registro usando o destino e a política de flush configurados."""
         super().emit(record)
         self.flush()
 
@@ -21,6 +24,7 @@ def setup_logging(
     log_format: str = "text",
     log_file: str | None = None,
 ) -> None:
+    """Configura manipuladores e formatadores para a execução atual."""
     global _CONFIGURED
     root = logging.getLogger()
     numeric_level = getattr(logging, level.upper(), logging.INFO)
@@ -54,6 +58,7 @@ def setup_logging(
 
 
 def reset_logging_state() -> None:
+    """Remove a configuração de log usada pela execução anterior."""
     global _CONFIGURED
     _CONFIGURED = False
     root = logging.getLogger()

@@ -7,6 +7,8 @@ from domain.entities.errors import DomainValidationError
 
 @dataclass(frozen=True, slots=True)
 class MonitorServer:
+    """Identifica a origem de monitoramento e sua configuração de acesso."""
+
     name: str
     url: str
     proxy: str
@@ -32,4 +34,5 @@ class MonitorServer:
 
     @property
     def is_alertmanager(self) -> bool:
+        """Indica se o servidor deve ser consultado como Alertmanager."""
         return "alertmanager" in self.server_type or "alertmanager" in self.name.lower()

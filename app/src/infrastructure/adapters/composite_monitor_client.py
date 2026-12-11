@@ -14,6 +14,8 @@ from infrastructure.adapters.nagios_cgi_http import NagiosCgiHttpClient
 
 
 class CompositeMonitorClient:
+    """Encaminha cada monitor ao cliente compatível com sua origem."""
+
     def __init__(
         self,
         alertmanager: AlertmanagerHttpClient,
@@ -27,6 +29,7 @@ class CompositeMonitorClient:
         self._circuit_breaker = circuit_breaker
 
     def fetch_all(self, servers: Sequence[MonitorServer]) -> list[Alert]:
+        """Reúne alertas de todos os monitores recebidos."""
         if not servers:
             return []
         now_dt = datetime.now().astimezone()

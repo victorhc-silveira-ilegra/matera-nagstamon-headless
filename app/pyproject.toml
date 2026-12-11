@@ -19,6 +19,7 @@ dev = [
   "ruff==0.16.2",
   "mypy==2.3.0",
   "vulture==2.16",
+  "interrogate==1.7.0",
   "bandit==1.9.4",
   "pip-audit==2.10.1",
   "pytest==9.1.1",
@@ -67,6 +68,10 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "N"]
 
+[tool.ruff.lint.per-file-ignores]
+"run.py" = ["E402"]
+"**/operations/clean_workspace.py" = ["E402"]
+
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
@@ -87,3 +92,15 @@ skips = ["B101", "B404", "B501", "B603"]
 [tool.vulture]
 min_confidence = 80
 paths = ["src"]
+
+[tool.interrogate]
+fail-under = 100
+ignore-module = true
+ignore-init-method = true
+ignore-init-module = true
+ignore-magic = true
+ignore-private = true
+ignore-semiprivate = true
+ignore-nested-functions = true
+ignore-nested-classes = true
+omit-covered-files = true

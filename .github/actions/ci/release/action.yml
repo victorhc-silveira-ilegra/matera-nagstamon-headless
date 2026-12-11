@@ -1,5 +1,5 @@
 name: CI - Versao semantica
-description: Release semantica com CHANGELOG e publicacao no GitHub
+description: Publica uma release para o commit aprovado em main
 
 inputs:
   github_token:
@@ -10,7 +10,7 @@ runs:
   using: composite
   steps:
     - name: Configurar Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
       with:
         node-version: "24"
     - name: Instalar release semantica
@@ -20,12 +20,8 @@ runs:
           semantic-release@24 \
           @semantic-release/commit-analyzer@13 \
           @semantic-release/release-notes-generator@14 \
-          @semantic-release/changelog@6 \
-          @semantic-release/git@10 \
-          @semantic-release/exec@6 \
           @semantic-release/github@11 \
-          conventional-changelog-conventionalcommits@8 \
-          conventional-changelog-writer@8
+          conventional-changelog-conventionalcommits@8
     - name: Executar release semantica
       shell: bash
       env:

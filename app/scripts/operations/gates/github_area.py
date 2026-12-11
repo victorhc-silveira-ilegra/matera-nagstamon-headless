@@ -16,7 +16,6 @@ _REQUIRED_ACTIONS = (
     GITHUB_DIR / "actions" / "ci" / "setup-python" / "action.yml",
     GITHUB_DIR / "actions" / "ci" / "validate-commitlint" / "action.yml",
     GITHUB_DIR / "actions" / "ci" / "release" / "action.yml",
-    GITHUB_DIR / "actions" / "ci" / "sync-tags" / "action.yml",
     GITHUB_DIR / "actions" / "shared" / "pipeline-summary" / "action.yml",
     GITHUB_DIR / "workflows" / "ci.yml",
 )
@@ -39,6 +38,7 @@ def _workflow_files() -> list[Path]:
 
 
 def lint() -> None:
+    """Executa a análise estática configurada para esta área."""
     actionlint = require_binary("actionlint")
     files = _workflow_files()
     if not files:
@@ -53,6 +53,7 @@ def lint() -> None:
 
 
 def security() -> None:
+    """Executa as verificações de segurança configuradas para esta área."""
     gitleaks = require_binary("gitleaks")
     run_cmd(
         [
@@ -77,6 +78,7 @@ def security() -> None:
 
 
 def test() -> None:
+    """Executa as verificações automatizadas configuradas para esta área."""
     actionlint = require_binary("actionlint")
     files = _workflow_files()
     run_cmd(
@@ -88,6 +90,7 @@ def test() -> None:
 
 
 def validate() -> None:
+    """Confere a estrutura e a configuração esperadas na área."""
     missing = [path for path in _REQUIRED_ACTIONS if not path.is_file()]
     if missing:
         print("\n[ERRO] Estrutura GitHub Actions incompleta:")
@@ -121,6 +124,7 @@ def validate() -> None:
 
 
 def build() -> None:
+    """Verifica se os artefatos ou a estrutura da área podem ser gerados."""
     expected = (
         GITHUB_DIR / "actions" / "ci",
         GITHUB_DIR / "actions" / "shared",

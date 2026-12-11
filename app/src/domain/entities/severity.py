@@ -7,6 +7,8 @@ from domain.entities.errors import DomainValidationError
 
 @dataclass(frozen=True, slots=True)
 class Severity:
+    """Enumera as severidades reconhecidas pelo domínio de alertas."""
+
     value: str
 
     def __post_init__(self) -> None:

@@ -15,6 +15,8 @@ logger = logging.getLogger(__name__)
 
 
 class StdoutAlertSink:
+    """Encaminha os alertas para a saída padrão do processo."""
+
     def __init__(
         self,
         stream: TextIO | None = None,
@@ -30,6 +32,7 @@ class StdoutAlertSink:
         fetched_at: datetime,
         thread_key: str | None = None,
     ) -> None:
+        """Envia o alerta estruturado pelo canal de saída configurado."""
         text = render_effective_alerts(alerts, fetched_at, self._timezone)
         if text:
             print(
@@ -50,6 +53,7 @@ class StdoutAlertSink:
         *,
         thread_key: str | None = None,
     ) -> None:
+        """Envia uma mensagem operacional pelo canal configurado."""
         if text:
             print(
                 f"\n{text}\n",

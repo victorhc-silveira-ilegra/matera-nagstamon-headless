@@ -4,6 +4,7 @@ import ctypes
 import gc
 import json
 import os
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -36,6 +37,8 @@ _PYTEST_COMMON_ARGS = (
 
 @dataclass(frozen=True)
 class TestExecutionProfile:
+    """Descreve o perfil de paralelismo e a memória disponível para pytest."""
+
     name: str
     parallel_workers: int
     available_ram_gb: float | None
@@ -56,6 +59,7 @@ def _available_ram_gb() -> float | None:
 
 
 def resolve_test_execution_profile() -> TestExecutionProfile:
+    """Dimensiona os workers de pytest conforme os recursos disponíveis."""
     cpu_cap = os.cpu_count() or 4
     avail = _available_ram_gb()
     if avail is None:
@@ -72,6 +76,7 @@ def resolve_test_execution_profile() -> TestExecutionProfile:
 
 
 def format_profile_summary(profile: TestExecutionProfile) -> str:
+    """Apresenta a configuração de execução escolhida no log dos testes."""
     ram = (
         "desconhecida"
         if profile.available_ram_gb is None
@@ -116,6 +121,7 @@ def _imports_available(python: Path, modules: tuple[str, ...]) -> bool:
 
 
 def ensure_project_python(stage: str) -> None:
+    """Verifica se o interpretador consegue importar as ferramentas da etapa."""
     modules = STAGE_MODULES.get(stage, ())
     current = Path(sys.executable)
     if _imports_available(current, modules):
@@ -197,6 +203,7 @@ def _run_subprocess(command: list[str], *, cwd: Path, env: dict[str, str]) -> No
 
 
 def stage_structure(max_lines: int = 300) -> None:
+    """Aplica os limites estruturais do projeto Python."""
     print(f"\n>>> Executando: Verificacao Estrutural (Max {max_lines} linhas)")
     violations: list[str] = []
     src_root = APP_ROOT / "src"
@@ -213,6 +220,7 @@ def stage_structure(max_lines: int = 300) -> None:
 
 
 def stage_clean(*, light: bool = False) -> None:
+    """Remove os artefatos de qualidade respeitando o modo de limpeza leve."""
     print("\n>>> Executando: Limpeza de lixo e caches")
     safe_remove = build_safe_remove()
     from presentation.logging.daily import resolve_log_timezone, stale_daily_log_paths
@@ -241,15 +249,39 @@ def stage_clean(*, light: bool = False) -> None:
 
 
 def lint() -> None:
-    run_tool("ruff", ["format", "--check", "src", "tests"], "Ruff Format")
-    run_tool("ruff", ["check", "src", "tests"], "Ruff Check")
+    """Executa a análise estática configurada para esta área."""
+    run_tool(
+        "ruff",
+        ["format", "--check", "src", "tests", "scripts", "run.py", "../run.py"],
+        "Ruff Format",
+    )
+    run_tool(
+        "ruff",
+        ["check", "src", "tests", "scripts", "run.py", "../run.py"],
+        "Ruff Check",
+    )
     run_tool("mypy", ["--config-file=pyproject.toml"], "Mypy Strict")
-    run_tool("vulture", ["src"], "Vulture Dead Code Detection")
+    run_tool(
+        "vulture",
+        ["src", "scripts", "run.py", "../run.py"],
+        "Vulture Dead Code Detection",
+    )
+    run_tool(
+        "interrogate",
+        ["--fail-under", "100", "src", "scripts", "run.py", "../run.py"],
+        "Cobertura de docstrings públicas",
+    )
     stage_structure()
 
 
 def security() -> None:
-    run_tool("bandit", ["-r", "src", "-c", "pyproject.toml"], "Bandit Security Scan")
+    """Executa as verificações de segurança configuradas para esta área."""
+    run_tool("bandit", ["-r", "src", "-c", "pyproject.toml"], "Bandit aplicação")
+    run_tool(
+        "bandit",
+        ["-r", "scripts", "-c", "pyproject.toml", "--severity-level", "medium"],
+        "Bandit automações",
+    )
     run_tool("pip_audit", ["--local"], "Pip-audit Vulnerability Scan")
     gitleaks = require_binary("gitleaks")
     run_cmd(
@@ -261,6 +293,7 @@ def security() -> None:
 
 
 def test(fail_under: int = 100) -> None:
+    """Executa as verificações automatizadas configuradas para esta área."""
     profile = resolve_test_execution_profile()
     workers = profile.parallel_workers
     print(f"\n>>> {format_profile_summary(profile)}")
@@ -301,6 +334,7 @@ def test(fail_under: int = 100) -> None:
 
 
 def validate() -> None:
+    """Confere a estrutura e a configuração esperadas na área."""
     run_cmd(
         [
             sys.executable,
@@ -314,6 +348,7 @@ def validate() -> None:
 
 
 def build() -> None:
+    """Verifica se os artefatos ou a estrutura da área podem ser gerados."""
     pyproject = APP_ROOT / "pyproject.toml"
     text = pyproject.read_text(encoding="utf-8")
     required = ("[project]", "name =", "version =", "requires-python")
@@ -321,16 +356,44 @@ def build() -> None:
     if missing:
         print(f"\n[ERRO] Metadados ausentes em pyproject.toml: {', '.join(missing)}")
         raise SystemExit(1)
-    run_cmd(
-        [
-            sys.executable,
-            "-m",
-            "build",
-            "--no-isolation",
-            "--outdir",
-            str(APP_ROOT / "dist"),
-        ],
-        description="python -m build",
-        cwd=APP_ROOT,
-    )
-    stage_ok("Build Python concluido")
+    dist = APP_ROOT / "dist"
+    with TemporaryDirectory() as temp:
+        output = Path(temp)
+        run_cmd(
+            [sys.executable, "-m", "build", "--no-isolation", "--outdir", temp],
+            description="python -m build",
+            cwd=APP_ROOT,
+        )
+        (wheel,) = output.glob("*.whl")
+        target = output / "runtime"
+        run_cmd(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "install",
+                "--no-index",
+                "--no-deps",
+                "--target",
+                str(target),
+                str(wheel),
+            ],
+            description="Instalar wheel para smoke",
+            cwd=output,
+        )
+        run_cmd(
+            [
+                sys.executable,
+                "-c",
+                "import sys; sys.path.insert(0, sys.argv[1]); "
+                "from presentation.worker.main import build_parser; build_parser()",
+                str(target),
+            ],
+            description="Smoke do wheel instalado",
+            cwd=output,
+        )
+        dist.mkdir(exist_ok=True)
+        for artifact in output.iterdir():
+            if artifact.is_file():
+                shutil.move(artifact, dist / artifact.name)
+    stage_ok("Build e smoke do pacote Python concluídos")

@@ -14,7 +14,10 @@ logger = logging.getLogger(__name__)
 
 
 class DnsResolvingProxyTransport(httpx.HTTPTransport):
+    """Transporta requisições HTTP com a resolução de DNS do proxy."""
+
     def handle_request(self, request: httpx.Request) -> httpx.Response:
+        """Encaminha a requisição usando o transporte de rede configurado."""
         host = request.url.host
         try:
             ip = socket.gethostbyname(host)
@@ -31,6 +34,7 @@ def build_http_client(
     timeout_seconds: float,
     transport: httpx.BaseTransport | None = None,
 ) -> httpx.Client:
+    """Configura o cliente HTTP usado pelos adaptadores de monitoramento."""
     auth: tuple[str, str] | None = None
     if server.username and server.password:
         auth = (server.username, server.password)
@@ -56,6 +60,7 @@ def log_fetch_failed(
     http_status: int | None = None,
     exc_info: bool = False,
 ) -> None:
+    """Registra a falha de coleta com contexto seguro para diagnóstico."""
     fields: dict[str, object] = {
         "server_name": server.name,
         "monitor_host": redact_url(server.url),

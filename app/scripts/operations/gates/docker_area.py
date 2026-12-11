@@ -44,6 +44,7 @@ def _compose_cmd() -> list[str]:
 
 
 def lint() -> None:
+    """Executa a análise estática configurada para esta área."""
     hadolint = require_binary("hadolint")
     config = DOCKER_DIR / ".hadolint.yaml"
     for dockerfile in _DOCKERFILES:
@@ -59,6 +60,7 @@ def lint() -> None:
 
 
 def security() -> None:
+    """Executa as verificações de segurança configuradas para esta área."""
     trivy = require_binary("trivy")
     ignorefile = DOCKER_DIR / ".trivyignore"
     ignore_args: list[str] = []
@@ -96,6 +98,7 @@ def security() -> None:
 
 
 def test() -> None:
+    """Executa as verificações automatizadas configuradas para esta área."""
     require_binary("docker")
     run_cmd(
         [*_compose_cmd(), "config", "--quiet"],
@@ -105,6 +108,7 @@ def test() -> None:
 
 
 def validate() -> None:
+    """Confere a estrutura e a configuração esperadas na área."""
     missing = [path for path in _REQUIRED if not path.is_file()]
     if missing:
         print("\n[ERRO] Arquivos Docker obrigatorios ausentes:")
@@ -120,6 +124,7 @@ def validate() -> None:
 
 
 def build() -> None:
+    """Verifica se os artefatos ou a estrutura da área podem ser gerados."""
     require_binary("docker")
     run_cmd(
         [
@@ -133,4 +138,47 @@ def build() -> None:
         ],
         description="docker build nagstamon-headless",
     )
-    stage_ok("Build Docker (nagstamon-headless) concluido")
+    run_cmd(
+        [
+            "docker",
+            "run",
+            "--rm",
+            "--network",
+            "none",
+            "nagstamon-headless:ci",
+            "nagstamon-headless",
+            "--help",
+        ],
+        description="Smoke do contêiner Nagstamon",
+    )
+    trivy = require_binary("trivy")
+    run_cmd(
+        [
+            trivy,
+            "image",
+            "--scanners",
+            "vuln",
+            "--severity",
+            "CRITICAL",
+            "--exit-code",
+            "1",
+            "nagstamon-headless:ci",
+        ],
+        description="Vulnerabilidades críticas da imagem",
+    )
+    run_cmd(
+        [
+            trivy,
+            "image",
+            "--scanners",
+            "vuln",
+            "--severity",
+            "HIGH",
+            "--ignore-unfixed",
+            "--exit-code",
+            "1",
+            "nagstamon-headless:ci",
+        ],
+        description="Vulnerabilidades altas da imagem com correção",
+    )
+    stage_ok("Build, smoke e análise da imagem Docker concluídos")

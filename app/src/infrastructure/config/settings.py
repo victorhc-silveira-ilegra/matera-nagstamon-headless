@@ -120,6 +120,8 @@ def _parse_positive_float(raw: str, name: str) -> float:
 
 @dataclass(frozen=True, slots=True)
 class Settings:
+    """Agrupa a configuração carregada do ambiente para o processo."""
+
     servers_dir: Path
     proxy_addr: str
     refresh_interval: int
@@ -154,6 +156,7 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> Settings:
+        """Monta as opções do processo a partir das variáveis de ambiente."""
         if not _parse_bool(os.environ.get("NAGSTAMON_DISABLE_DOTENV", "false")):
             load_project_dotenv(override=True)
         servers_dir = Path(

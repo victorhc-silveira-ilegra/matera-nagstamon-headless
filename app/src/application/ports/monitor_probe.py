@@ -6,4 +6,8 @@ from domain.entities.monitor_server import MonitorServer
 
 
 class MonitorProbePort(Protocol):
-    def probe(self, server: MonitorServer) -> bool: ...
+    """Define a verificação de conectividade de um servidor monitorado."""
+
+    def probe(self, server: MonitorServer) -> bool:
+        """Verifica o acesso ao monitor e retorna o resultado da tentativa."""
+        ...

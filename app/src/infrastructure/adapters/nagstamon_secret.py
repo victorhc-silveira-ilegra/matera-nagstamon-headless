@@ -8,6 +8,7 @@ _ROUNDS = 5
 
 
 def deobfuscate(raw: str) -> str:
+    """Recupera o valor de configuração do formato legado do Nagstamon."""
     if not raw:
         return raw
     try:
