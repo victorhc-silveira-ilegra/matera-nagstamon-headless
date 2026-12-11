@@ -1,5 +1,5 @@
 name: Resumo do pipeline
-description: Publica status dos jobs no GitHub Summary
+description: Publica o resultado das etapas no resumo do GitHub Actions
 
 inputs:
   commitlint:
@@ -27,21 +27,31 @@ runs:
     - name: Publicar resumo
       shell: bash
       run: |
+        resultado_pt_br() {
+          case "$1" in
+            success) printf '%s' 'Aprovado' ;;
+            failure) printf '%s' 'Falhou' ;;
+            cancelled) printf '%s' 'Cancelado' ;;
+            skipped) printf '%s' 'Ignorado' ;;
+            *) printf '%s' 'Sem resultado' ;;
+          esac
+        }
+
         {
           echo "## Resumo CI/CD"
           echo ""
-          echo "| Etapa | Status |"
+          echo "| Etapa | Resultado |"
           echo "|-------|--------|"
-          echo "| Commitlint | ${{ inputs.commitlint }} |"
-          echo "| Python | ${{ inputs.python }} |"
-          echo "| Docker | ${{ inputs.docker }} |"
-          echo "| GitHub | ${{ inputs.github }} |"
-          echo "| Scripts | ${{ inputs.scripts }} |"
-          echo "| Release | ${{ inputs.release }} |"
+          printf '| Commitlint | %s |\n' "$(resultado_pt_br '${{ inputs.commitlint }}')"
+          printf '| Python | %s |\n' "$(resultado_pt_br '${{ inputs.python }}')"
+          printf '| Docker | %s |\n' "$(resultado_pt_br '${{ inputs.docker }}')"
+          printf '| GitHub | %s |\n' "$(resultado_pt_br '${{ inputs.github }}')"
+          printf '| Scripts | %s |\n' "$(resultado_pt_br '${{ inputs.scripts }}')"
+          printf '| Publicação | %s |\n' "$(resultado_pt_br '${{ inputs.release }}')"
           echo ""
           if [ "${{ inputs.release_published }}" = "true" ]; then
             echo "Tag publicada: \`${{ inputs.release_tag }}\`"
           else
-            echo "Nenhuma tag nova neste push."
+            echo "Nenhuma tag foi publicada nesta execução."
           fi
         } >> "$GITHUB_STEP_SUMMARY"
