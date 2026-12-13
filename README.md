@@ -102,8 +102,8 @@ Todas as tarefas de desenvolvimento e ciclo de vida são expostas via `Makefile`
 
 ```bash
 # Quality Gates
-make app-lint         # Análise estática de código (Ruff, Flake8)
-make app-security     # Varredura de segurança (Bandit, Safety)
+make app-lint         # Análise estática e higiene (Ruff, mypy, Vulture, Radon e Interrogate)
+make app-security     # Varredura de segurança (Bandit, pip-audit e Gitleaks)
 make app-test         # Execução de testes com branch coverage 100%
 make app-validate     # Validação de integridade de schemas e configurações
 make app-build        # Validação de build
@@ -123,5 +123,5 @@ make docker-down      # Interrompe e remove o contêiner
 ## Integração Contínua e Harness de Agentes
 
 - **Matriz CI/CD**: Matriz de 4 categorias (`Python`, `Docker`, `GitHub`, `Scripts`) e 5 estágios estritos (`Lint`, `Security`, `Test`, `Validate`, `Build`) documentada em [docs/devops.md](docs/devops.md).
-- **Harness Universal de Agentes**: Regras e habilidades interoperáveis para agentes inteligentes em [.agents/](.agents/).
+- **Harness Universal de Agentes**: Regras do projeto e matriz de skills globais em [AGENTS.md](AGENTS.md).
 - **Documentação Técnica Completa**: Disponível no diretório [docs/](docs/).

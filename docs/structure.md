@@ -6,10 +6,11 @@ Este documento descreve a topologia de diretórios, convenções de empacotament
 
 ```text
 .
+├── AGENTS.md                             # Contrato local e matriz de skills globais
+├── GEMINI.md                             # Link simbólico para AGENTS.md
 ├── .agents/                               # Harness universal para LLMs e agentes autônomos
 │   ├── README.md                          # Manifesto e governança do harness
-│   ├── rules/                             # Regras de engenharia, DDD, SLA e observabilidade
-│   └── skills/                            # Habilidades e procedimentos operacionais
+│   └── rules/                             # Regras de engenharia, DDD, SLA e observabilidade
 ├── .github/                               # Governança de CI/CD e automações GitHub
 │   ├── workflows.md                       # Especificação técnica de workflows e composite actions
 │   ├── actions/                           # Composite actions do GitHub Actions
@@ -17,20 +18,20 @@ Este documento descreve a topologia de diretórios, convenções de empacotament
 ├── app/                                   # Raiz da aplicação Python
 │   ├── README.md                          # Visão geral da aplicação
 │   ├── src/                               # Código-fonte organizado em camadas DDD/Hexagonal
-│   │   ├── README.md                      # Descrição das 4 camadas
-│   │   ├── domain/                        # Entidades, Value Objects e Domain Services
-│   │   ├── application/                   # Casos de uso e portas abstratas
-│   │   ├── infrastructure/                # Adaptadores de rede, persistência e configurações
-│   │   └── presentation/                  # Entrypoints executáveis e Composition Root
+│       ├── README.md                      # Descrição das 4 camadas
+│       ├── domain/                        # Entidades, Value Objects e Domain Services
+│       ├── application/                   # Casos de uso e portas abstratas
+│       ├── infrastructure/                # Adaptadores de rede, persistência e configurações
+│       └── presentation/                  # Entrypoints executáveis e Composition Root
 │   ├── tests/                             # Suíte de testes com branch coverage 100%
-│   │   ├── README.md                      # Diretrizes de testes
-│   │   ├── unit/                          # Testes unitários rápidos e isolados
-│   │   └── integration/                   # Testes de integração de adaptadores
+│       ├── README.md                      # Diretrizes de testes
+│       ├── unit/                          # Testes unitários rápidos e isolados
+│       └── integration/                   # Testes de integração de adaptadores
 │   │       └── README.md                  # Testes dos gateways de IO
 │   ├── scripts/                           # Scripts operacionais e de validação
-│   │   ├── README.md                      # Documentação dos scripts
-│   │   ├── operations/                    # Runner central de quality gates (clean_workspace.py)
-│   │   └── setup.sh                       # Inicializador de ambiente
+│       ├── README.md                      # Documentação dos scripts
+│       ├── operations/                    # Runner central de quality gates (clean_workspace.py)
+│       └── setup.sh                       # Inicializador de ambiente
 │   ├── pyproject.toml                     # Configuração de build, pytest, coverage e linters
 │   ├── requirements.txt                   # Dependências diretas de runtime
 │   └── requirements-dev.txt               # Dependências de desenvolvimento e análise estática

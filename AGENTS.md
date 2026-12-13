@@ -1,4 +1,4 @@
-# AGENTS.md
+# Diretrizes para agentes — Nagstamon Headless
 
 Projeto: Nagstamon Headless (DDD / Arquitetura Hexagonal) — polling de Alertmanager e Nagios CGI com filtros de alertas efetivos, carência SLA e publicação em múltiplos canais.
 
@@ -9,10 +9,10 @@ Todas as IAs, agentes autônomos e desenvolvedores devem seguir estritamente as 
 ### Prioridades Absolutas
 
 1. **Arquitetura Hexagonal Estrita**: O código reside em `app/src/` dividido exclusivamente em `domain`, `application`, `infrastructure` e `presentation`. A regra de dependência flui apenas para dentro (detalhes dependem de abstrações; o domínio é isolado e puro).
-2. **Qualidade e Cobertura 100%**: Toda modificação de código deve ser acompanhada de testes unitários e de integração em `app/tests/`, mantendo 100% de cobertura de desvios (`branch coverage`). Nenhuma regressão é tolerada.
-3. **Ausência de Comentários no Código**: Não escrever comentários explicativos nem docstrings desnecessárias nos arquivos Python (`app/src/` e `app/tests/`). O código deve ser autoexplicativo por meio de nomes semânticos, funções coesas e tipagem rigorosa (`mypy --strict`).
+2. **Gates de 100%**. Mantenha 100% de cobertura de linhas e desvios nas quatro camadas de `app/src/` com pytest-cov, 100% nas linhas executáveis alteradas e 100% dos mutantes eliminados com Mutmut em `app/src/domain/services/alert_hold.py`. Use testes unitários e de integração para alterações de comportamento.
+3. **Higiene do Python 3.13**. Use Ruff em modo de verificação, `mypy --strict`, Vulture, Radon e Interrogate. O gate exige 100% de docstrings concisas nos símbolos públicos do escopo configurado. Preserve o limite de 300 linhas por arquivo em `app/src/` e o orçamento de complexidade versionado.
 4. **Conventional Commits em Português**: Todo commit deve aderir estritamente ao padrão de Conventional Commits, escrito em português brasileiro (ex.: `feat: ...`, `fix: ...`, `refactor: ...`, `test: ...`, `docs: ...`).
-5. **Configuração Unificada via Ambiente**: Parâmetros de execução são injetados exclusivamente via variáveis de ambiente carregadas de `.env` pela infraestrutura (`Settings`). Credenciais reais e URLs de webhook pertencem apenas ao `.env` local e nunca são versionadas.
+5. **Configuração Unificada via Ambiente**: Parâmetros de execução são injetados exclusivamente via variáveis de ambiente carregadas de `.env` pela infraestrutura (`Settings`). Mantenha segredos e URLs de webhook fora de código, logs e commits.
 6. **Sincronização de Documentação**: Qualquer alteração arquitetural, contratual ou comportamental deve ser imediatamente refletida na documentação correspondente em `docs/`.
 7. **Observabilidade e Logs Semânticos**:
    - `INFO`: Apenas eventos operacionais chave (inicialização, primeiro ciclo, sumário de ciclo com alertas encontrados, publicação com sucesso).
@@ -26,6 +26,15 @@ Todas as IAs, agentes autônomos e desenvolvedores devem seguir estritamente as 
    - Janela comercial controlada por `WINDOW_*` (`WINDOW_ALLOW_PAST_ACTIVE_ALERTS=true` padrão para capturar incidentes ativos pré-existentes ao boot).
    - Carência de hold-down por criticidade/severidade: Muito Crítico = 10 min (`FILTER_HOLD_FAST_SECONDS`), Mediano/Crítico = 15 min (`FILTER_HOLD_CRITICAL_SECONDS`), Baixo/Warning = 20 min (`FILTER_HOLD_WARNING_SECONDS`). Alertas com severidade `info` ou com instante de início indeterminado são sumariamente descartados.
    - Filtros idênticos ao Nagstamon GUI: descarte incondicional de serviços `PodPending` e `KubeContainerWaiting` (`FILTER_SERVICES_REGEX`), descarte de alertas antigos com 4 dias ou mais (`FILTER_DURATION_REGEX=([4-9]|\d{2,})d` e `FILTER_DURATION_MAX_SECONDS=345600`), descarte de estados transitórios (*soft states*), manutenção programada/downtime e notificações desativadas.
+
+## Contrato da esteira
+
+Rode `make app-ci` para a validação completa na ordem Lint → Validate →
+Segurança → Testes → Build. Para uma etapa, use `make app-gate AREA=<área> STAGE=<etapa>`.
+O hook de commit roda Lint e Validate. O `commit-msg` roda Commitlint sobre a
+mensagem real, e o `pre-push` roda Segurança, Testes e Build. No CI, Commitlint
+precede os jobs por tecnologia. Confira o fluxo em [DevOps](docs/devops.md).
+Cada etapa encerra na primeira falha inesperada.
 
 ## Comandos Operacionais
 
@@ -49,14 +58,14 @@ make docker-logs
 make docker-down
 ```
 
-## Regras e Habilidades Detalhadas
+## Regras e referências do projeto
 
 - Regras arquiteturais e governança: `.agents/rules/`
-- Habilidades operacionais especializadas: `.agents/skills/`
 - Manual de arquitetura do sistema: `docs/arquitetura.md`
 - Estrutura completa de diretórios: `docs/structure.md`
 - Padrões de desenvolvimento em Python: `docs/engineering-python.md`
 - Padrões de logging e observabilidade: `docs/engineering-logging.md`
+- Contrato dos alertas e paridade dos canais: [docs/mensagens.md](docs/mensagens.md).
 - Engenharia de contêineres: `docs/infra-docker.md`
 - Matriz de CI/CD e automação: `docs/devops.md`
 
@@ -66,4 +75,22 @@ make docker-down
 - Não implementar drivers para sistemas de monitoramento além de Alertmanager e Nagios CGI.
 - Não rotear alertas para ferramentas de ticketing além dos canais canônicos homologados (stdout e Google Chat).
 
-**Docstrings Python**: Documente os símbolos públicos da aplicação e das automações com docstrings concisas sobre seu contrato. O gate Interrogate exige 100% nesse escopo.
+## Skills globais por atividade
+
+Carregue as skills pelo nome no catálogo do assistente. O diretório canônico é
+`~/.gemini/config/skills/<nome>/SKILL.md`, disponível no Codex pelo alias
+`~/.codex/skills/`. Onde houver entradas em `~/.agents/skills/`, elas também
+são globais. Se uma skill aplicável não estiver disponível, informe a ausência
+e siga este contrato e os gates versionados. Use as skills conforme a tarefa
+e as permissões da sessão.
+
+| Atividade | Skills globais |
+|---|---|
+| Arquitetura e descoberta | `ddd-hexagonal-architect`, `domain-driven-design`, `brainstorming`, `grill-me` |
+| Planejamento e depuração | `using-superpowers`, `writing-plans`, `executing-plans`, `systematic-debugging`, `using-git-worktrees`; para delegação autorizada, `subagent-driven-development` e `dispatching-parallel-agents` |
+| Implementação | `python-pro`, `bash-scripting` |
+| Testes, cobertura e mutação | `test-driven-development`, `zero-defect-quality-gate`, `python-testing-patterns`, `pytest-skill` |
+| CI/CD e artefatos | `github-actions`, `github-actions-templates`, `docker-management`. Para tarefas em GitLab, use `gitlab-ci` e `gitlab-ci-patterns`. |
+| Segurança e cadeia de suprimentos | `api-security`, `threat-modeling`, `threat-modeling-expert`, `sbom-supply-chain`, `supply-chain-security`, `supply-chain-risk-auditor`. Use `vulnerability-scanner` e `web-security-testing` em verificações defensivas no escopo autorizado. Consulte `linux-privilege-escalation` para revisão defensiva de permissões. |
+| Nuvem e observabilidade | `prometheus-grafana`, `incident-response`. Para tarefas com Terraform no provedor aplicável, use `terraform-specialist`, `terraform-skill`, `terraform-azure` ou `terraform-gcp`. |
+| Revisão e entrega | `code-review`, `requesting-code-review`, `receiving-code-review`, `verification-before-completion`, `finishing-a-development-branch`, `handoff`. Use `caveman` apenas quando for solicitado um estilo de resposta conciso. |
