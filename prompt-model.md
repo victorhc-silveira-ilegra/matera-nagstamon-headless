@@ -41,7 +41,7 @@ Ao atuar sobre um novo domínio e linguagem, o agente deve:
 - **Conventional Commits**: Mensagens de commit padronizadas e descritas em português.
 - **Isolamento de Segredos**: Parâmetros de runtime injetados exclusivamente por variáveis de ambiente via `.env` / `.env.example`. Nenhum segredo ou credencial real é versionado.
 - **Cobertura Contínua**: Meta inegociável de 100% de cobertura de código com análise de desvios (`branch coverage`).
-- **Dimensão Coesa de Arquivos**: Limite de aproximadamente 300 linhas por arquivo de código.
+- **Dimensão Coesa de Arquivos**: Limite de 300 linhas por arquivo de código.
 - **Tipagem Estrita**: Verificação estática máxima quando suportada pelo ambiente (`strict mode`).
 
 ## 3. Matriz de Qualidade Unificada (5 Estágios)
@@ -51,12 +51,12 @@ A validação contínua (local, hooks e CI/CD) opera sobre 4 áreas temáticas e
 | Ordem | Estágio | Finalidade |
 | :---: | :--- | :--- |
 | **1** | `Lint` | Análise estática de formatação, sintaxe e conformidade de estilo |
-| **2** | `Security` | Varredura de vulnerabilidades de dependências, segredos expostos e SAST |
-| **3** | `Test` | Execução automatizada da suíte de testes com medição rigorosa de cobertura |
-| **4** | `Validate` | Validação estrutural de contêineres, pipelines de CI e manifestos |
+| **2** | `Validate` | Validação estrutural de contêineres, pipelines de CI e manifestos |
+| **3** | `Security` | Varredura de vulnerabilidades de dependências, segredos expostos e SAST |
+| **4** | `Test` | Execução automatizada da suíte de testes com medição rigorosa de cobertura |
 | **5** | `Build` | Validação de empacotamento, compilação de binários e imagens Docker |
 
-O orquestrador unificado (`app/scripts/operations/clean_workspace.py` ou equivalente) centraliza a execução desses estágios para o desenvolvedor, para os git hooks e para o pipeline de CI/CD.
+O orquestrador unificado (`app/scripts/operations/clean_workspace.py`) centraliza a execução desses estágios para o desenvolvedor, para os git hooks e para o pipeline de CI/CD.
 
 ## 4. Observabilidade e Logging Semântico
 
@@ -69,7 +69,7 @@ O orquestrador unificado (`app/scripts/operations/clean_workspace.py` ou equival
 
 O repositório expõe um harness universal em `.agents/` para consumo por qualquer LLM ou agente inteligente:
 - `.agents/rules/`: Regras de conduta, arquitetura, testes e logging.
-- `.agents/skills/`: Guias operacionais e manuais passo a passo para execução de rotinas complexas.
+- [AGENTS.md](AGENTS.md) indica as skills globais por atividade. Os procedimentos do projeto ficam nas regras e em `docs/`.
 
 ## 6. Prompt para Bootstrap de Novos Projetos
 

@@ -1,4 +1,13 @@
+---
+trigger: model_decision
+description: "Use ao alterar filtros, carência de SLA, deduplicação ou ciclo de coleta de alertas."
+---
+
 # Regra de Negócio: Motor de Filtragem, Carência SLA e Deduplicação
+
+Skills globais aplicáveis conforme a [matriz do projeto](../../AGENTS.md). `python-pro`, `prometheus-grafana`.
+
+Para diagnosticar a conectividade, use `make app-ping`. Consulte os [comandos Docker](../../docs/infra-docker.md) e o [contrato das mensagens](../../docs/mensagens.md) para validar o alerta, a resolução e a paridade entre stdout e Google Chat.
 
 Esta regra governa como alertas candidatos extraídos do Alertmanager e Nagios CGI são filtrados, classificados quanto a criticidade e despachados de forma idempotente.
 

@@ -1,4 +1,10 @@
+---
+trigger: always_on
+---
+
 # Regra de Engenharia: Qualidade, Testes e CI/CD
+
+Skills globais aplicáveis conforme a [matriz do projeto](../../AGENTS.md). `zero-defect-quality-gate`, `pytest-skill`, `github-actions`.
 
 Esta regra padroniza as práticas de desenvolvimento orientado a testes (TDD), verificações estáticas, convenções de código e esteira de automação.
 
@@ -19,25 +25,16 @@ Esta regra padroniza as práticas de desenvolvimento orientado a testes (TDD), v
 
 ---
 
-## 2. A Matriz de 5 Estágios
+## 2. Esteira de validação
 
-Tanto localmente (`pre-commit` e `Makefile`) quanto no GitHub Actions (`.github/workflows/ci.yml`), a validação de código executa estritamente nas 4 categorias (`python`, `docker`, `github`, `scripts`) os 5 estágios abaixo na ordem exata:
-
-```text
-1. Lint      -> Verificação de estilo, formatação e análise estática de tipos
-2. Seguranca -> Varredura de vulnerabilidades (SAST), segredos e dependências
-3. Testes    -> Execução de suítes de teste automatizadas com meta de cobertura
-4. Validate  -> Validação estrutural de empacotamento, sintaxe e contratos
-5. Build     -> Compilação de pacotes (wheels/sdist) ou imagens Docker
-```
-
-- **Orquestrador Único e Bidirecionalidade**: O comando `clean_workspace.py --area <area> --stage <stage>` e o pipeline completo `make app-ci` (ou `clean_workspace.py --stage pipeline`) asseguram paridade 100% bidirecional com os jobs do GitHub Actions (`Commitlint`, `Python`, `Docker`, `GitHub`, `Scripts`).
-
----
+- Execute `make app-ci` para rodar Lint → Validate → Segurança → Testes → Build. Use `make app-gate AREA=<área> STAGE=<etapa>` para um gate das áreas `python`, `docker`, `github` e `scripts`.
+- O `pre-commit` roda Lint e Validate. O `commit-msg` valida a mensagem real, e o `pre-push` executa Segurança, Testes e Build. No GitHub, Commitlint precede os jobs de tecnologia.
+- Exija 100% nas linhas executáveis alteradas e 100% de mutantes eliminados no módulo configurado em `pyproject.toml`. O Interrogate exige 100% de docstrings concisas nos símbolos públicos do escopo configurado.
+- Consulte os validadores e a publicação em [docs/devops.md](../../docs/devops.md).
 
 ## 3. Padrão de Estilo e Nomenclatura
 
-- **Linter & Formatador**: `Ruff` configurado com tamanho de linha de 88 caracteres, ordenação automática de imports (`isort`) e correções automáticas de convenções Python modernas.
+- **Linter & Formatador**: `Ruff` configurado com tamanho de linha de 88 caracteres, verificação da ordem de imports e das convenções Python.
 - **Tipagem Estrita**: `mypy --strict` em todas as camadas de produção.
 - **Detecção de Código Morto**: `vulture` com confiança mínima de 80%.
 - **Zero Comentários**: Todo código em `app/src` deve ser autoexplicativo por sua semântica estrutural.
