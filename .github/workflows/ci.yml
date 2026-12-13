@@ -223,6 +223,8 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: app/.python-version
+      - name: Instalar dependências de testes operacionais
+        run: python -m pip install -r app/requirements-dev.txt
       - name: Lint | Scripts
         shell: bash
         run: make app-gate AREA=scripts STAGE=lint
@@ -238,6 +240,14 @@ jobs:
       - name: Build | Scripts
         shell: bash
         run: make app-gate AREA=scripts STAGE=build
+      - name: Publicar cobertura Python operacional
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cobertura-python-operacional
+          path: |
+            coverage/operations.json
+            coverage/operations.xml
+          if-no-files-found: error
 
   sast-python:
     name: CI - SAST Python

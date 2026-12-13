@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 from operations.gates.common import REPO_ROOT, run_cmd, stage_ok
@@ -63,6 +64,10 @@ def security() -> None:
 
 def test() -> None:
     """Exercita a ajuda do Makefile e verifica os scripts operacionais."""
+    run_cmd(
+        [sys.executable, "linters/quality/operations_coverage.py"],
+        description="Cobertura Python operacional",
+    )
     run_cmd(
         ["make", "help"],
         description="make help",

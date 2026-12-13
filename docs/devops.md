@@ -18,6 +18,8 @@ No GitHub Actions, Commitlint valida as mensagens em ordem e bloqueia os jobs se
 
 O gate Python exige 100% de linhas e desvios. O build gera os pacotes Python e a imagem local `nagstamon-headless:ci`.
 
+O step `Testes | Scripts` bloqueia a esteira se a cobertura global de linhas ou desvios em `app/scripts/` ou `linters/quality/` ficar abaixo de 100%. O GitHub publica os relatórios JSON e XML após a aprovação.
+
 ## Proteção, documentação e artefatos
 
 As regras de `main` exigem diretamente os checks de Commitlint, SAST e qualidade das áreas do repositório. No push para `main`, a proveniência depende desses jobs, e a release depende da proveniência. A release publica uma tag no commit aprovado e registra o histórico nas notas do GitHub Releases.
