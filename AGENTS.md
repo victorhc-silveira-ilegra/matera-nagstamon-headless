@@ -86,10 +86,10 @@ e as permissões da sessão.
 
 | Atividade | Skills globais |
 |---|---|
-| Arquitetura e descoberta | `ddd-hexagonal-architect`, `domain-driven-design`, `brainstorming`, `grill-me` |
+| Arquitetura e descoberta | `domain-driven-design`, `brainstorming`, `grill-me` |
 | Planejamento e depuração | `using-superpowers`, `writing-plans`, `executing-plans`, `systematic-debugging`, `using-git-worktrees`; para delegação autorizada, `subagent-driven-development` e `dispatching-parallel-agents` |
 | Implementação | `python-pro`, `bash-scripting` |
-| Testes, cobertura e mutação | `test-driven-development`, `zero-defect-quality-gate`, `python-testing-patterns`, `pytest-skill` |
+| Testes, cobertura e mutação | `test-driven-development`, `python-testing-patterns`, `pytest-skill` |
 | CI/CD e artefatos | `github-actions`, `github-actions-templates`, `docker-management`. Para tarefas em GitLab, use `gitlab-ci` e `gitlab-ci-patterns`. |
 | Segurança e cadeia de suprimentos | `api-security`, `threat-modeling`, `threat-modeling-expert`, `sbom-supply-chain`, `supply-chain-security`, `supply-chain-risk-auditor`. Use `vulnerability-scanner` e `web-security-testing` em verificações defensivas no escopo autorizado. Consulte `linux-privilege-escalation` para revisão defensiva de permissões. |
 | Nuvem e observabilidade | `prometheus-grafana`, `incident-response`. Para tarefas com Terraform no provedor aplicável, use `terraform-specialist`, `terraform-skill`, `terraform-azure` ou `terraform-gcp`. |
