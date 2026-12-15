@@ -4,7 +4,7 @@ trigger: always_on
 
 # Regra de Engenharia: Qualidade, Testes e CI/CD
 
-Skills globais aplicáveis conforme a [matriz do projeto](../../AGENTS.md). `zero-defect-quality-gate`, `pytest-skill`, `github-actions`.
+Skills globais aplicáveis conforme a [matriz do projeto](../../AGENTS.md). `pytest-skill`, `github-actions`.
 
 Esta regra padroniza as práticas de desenvolvimento orientado a testes (TDD), verificações estáticas, convenções de código e esteira de automação.
 
