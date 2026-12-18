@@ -69,15 +69,17 @@ jobs:
             if [[ "$state" == behind || "$state" == dirty ]]; then
               exit 0
             fi
-            if [[ "$state" == clean ]] && gh pr checks "$PR_NUMBER" --required               --json name,bucket | jq -e '
-                length > 0 and all(.[]; .bucket == "pass")
-              ' >/dev/null; then
+            if [[ "$state" == clean ]] &&
+              gh pr checks "$PR_NUMBER" --required --json name,bucket | jq -e '
+                  length > 0 and all(.[]; .bucket == "pass")
+                ' >/dev/null; then
               gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/commits" |
                 jq -es --arg head "$PR_HEAD" '
                   add | length > 0 and .[-1].sha == $head and
                   all(.[]; .author.login == "dependabot[bot]" and .commit.verification.verified)
                 ' >/dev/null
-              result=$(gh api --method PUT "repos/$GH_REPO/pulls/$PR_NUMBER/merge"                 -f sha="$PR_HEAD" -f merge_method=rebase)
+              result=$(gh api --method PUT "repos/$GH_REPO/pulls/$PR_NUMBER/merge"\
+                -f sha="$PR_HEAD" -f merge_method=rebase)
               merge_sha=$(jq -er 'select(.merged) | .sha' <<< "$result")
               break
             fi
