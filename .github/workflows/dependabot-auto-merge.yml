@@ -1,0 +1,91 @@
+name: Dependabot - Integração de patches
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: dependabot-patch-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+  cancel-in-progress: false
+
+jobs:
+  merge-patch:
+    name: Integrar patch validado
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      checks: read
+      contents: write
+      pull-requests: read
+      statuses: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_HEAD: ${{ github.event.pull_request.head.sha }}
+      PR_BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - name: Ler metadados assinados do Dependabot
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Classificar todas as atualizações
+        id: classify
+        env:
+          UPDATES: ${{ steps.metadata.outputs.updated-dependencies-json }}
+        run: |
+          if jq -e 'type == "array" and length > 0 and
+            all(.[]; .updateType == "version-update:semver-patch")' <<< "$UPDATES" >/dev/null; then
+            echo "patch=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Aguardar checks e integrar a revisão validada
+        if: steps.classify.outputs.patch == 'true'
+        run: |
+          while true; do
+            pr=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER")
+            if ! jq -e --arg head "$PR_HEAD" '
+              .head.sha == $head and .base.ref == "main" and (.draft | not)
+            ' <<< "$pr" >/dev/null; then
+              exit 0
+            fi
+            if jq -e '.merged' <<< "$pr" >/dev/null; then
+              # Permite repetir o disparo após falha transitória da API.
+              jq -e '.merged_by.login == "github-actions[bot]"' <<< "$pr" >/dev/null || exit 0
+              merge_sha=$(jq -er .merge_commit_sha <<< "$pr")
+              break
+            fi
+            jq -e '.state == "open"' <<< "$pr" >/dev/null || exit 0
+            state=$(jq -r .mergeable_state <<< "$pr")
+            if [[ "$state" == behind || "$state" == dirty ]]; then
+              exit 0
+            fi
+            if [[ "$state" == clean ]] &&
+              gh pr checks "$PR_NUMBER" --required --json name,bucket | jq -e '
+                  length > 0 and all(.[]; .bucket == "pass")
+                ' >/dev/null; then
+              gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/commits" |
+                jq -es --arg head "$PR_HEAD" '
+                  add | length > 0 and .[-1].sha == $head and
+                  all(.[]; .author.login == "dependabot[bot]" and .commit.verification.verified)
+                ' >/dev/null
+              result=$(gh api --method PUT "repos/$GH_REPO/pulls/$PR_NUMBER/merge"\
+                -f sha="$PR_HEAD" -f merge_method=rebase)
+              merge_sha=$(jq -er 'select(.merged) | .sha' <<< "$result")
+              break
+            fi
+            sleep 20
+          done
+
+          jq -n --arg before "$PR_BASE" --arg merge_sha "$merge_sha" '
+            {event_type:"dependabot-patch-merged", client_payload:{before:$before, merge_sha:$merge_sha}}
+          ' | gh api --method POST "repos/$GH_REPO/dispatches" --input -
