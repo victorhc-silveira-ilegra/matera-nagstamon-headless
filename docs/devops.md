@@ -47,3 +47,17 @@ O gate Docker constrói a imagem e faz smoke sem acesso à rede. Trivy bloqueia 
 - O Dependabot abre PRs semanais individuais de versões minor e patch para GitHub Actions e Python. As ações do CodeQL são agrupadas em um único PR de versão para manter `init` e `analyze` na mesma versão. As imagens Docker recebem patches dentro da série atual. Migrações de versão fora dessas faixas passam por PR manual. A política de versões programadas preserva as atualizações de segurança, e todo PR passa pelos mesmos gates.
 - Os testes exigem 100% de cobertura nas linhas executáveis alteradas, além dos limiares globais existentes. O gate de mutação exige que os testes eliminem 100% dos mutantes no módulo crítico configurado.
 - Mutmut testa os tempos de retenção de alertas. Hadolint, Docker Compose e Trivy verificam o Dockerfile, a configuração e a imagem construída.
+
+### Integração automática de patches
+
+O workflow `dependabot-auto-merge.yml` integra PRs do Dependabot para a
+`main` quando todas as atualizações são patches. Ele verifica os metadados
+assinados, aguarda os checks obrigatórios e solicita o merge por rebase
+com o SHA validado. O ruleset exige que a branch esteja atualizada e aplica
+os checks obrigatórios no momento do merge.
+
+Após confirmar o merge, o workflow envia o evento
+`dependabot-patch-merged`. O CI/CD valida que a revisão executada na
+`main` contém o commit integrado e roda a esteira completa, incluindo
+Proveniência e Release. O disparo explícito cobre a supressão do evento
+`push` em merges realizados com o token do workflow.

@@ -14,14 +14,14 @@ runs:
         EVENT_NAME: ${{ github.event_name }}
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        BEFORE_SHA: ${{ github.event.before }}
-        AFTER_SHA: ${{ github.event.after }}
+        BEFORE_SHA: ${{ github.event.before || github.event.client_payload.before }}
+        AFTER_SHA: ${{ github.event.after || github.sha }}
       run: |
         case "$EVENT_NAME" in
           pull_request)
             commits="$(git rev-list --topo-order --reverse "$BASE_SHA..$HEAD_SHA")"
             ;;
-          push)
+          push|repository_dispatch)
             if [[ "$BEFORE_SHA" == 0000000000000000000000000000000000000000 ]]; then
               commits="$(git rev-list --topo-order --reverse "$AFTER_SHA")"
             else
