@@ -9,6 +9,9 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(deps)"
+    groups:
+      codeql-action:
+        patterns: ["github/codeql-action/*"]
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
