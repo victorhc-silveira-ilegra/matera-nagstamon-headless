@@ -52,8 +52,10 @@ O gate Docker constrói a imagem e faz smoke sem acesso à rede. Trivy bloqueia 
 
 O workflow `dependabot-auto-merge.yml` integra PRs do Dependabot para a
 `main` quando todas as atualizações são patches. Ele verifica os metadados
-assinados, aguarda os checks obrigatórios e solicita o merge por rebase
-com o SHA validado. O ruleset exige que a branch esteja atualizada e aplica
+assinados após a conclusão bem-sucedida do CI do PR, confere os checks
+obrigatórios e solicita o merge por rebase com o SHA validado. A automação
+usa `workflow_run` e consulta apenas a API do GitHub. O disparo manual com
+o ID de uma execução de CI classifica o PR sem tentar integrá-lo. O ruleset exige que a branch esteja atualizada e aplica
 os checks obrigatórios no momento do merge.
 
 Após confirmar o merge, o workflow envia o evento

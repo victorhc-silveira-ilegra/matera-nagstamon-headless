@@ -1,9 +1,15 @@
 name: Dependabot - Integração de patches
 
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_run:
+    workflows: [CI/CD - Pipeline principal]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      ci_run_id:
+        description: ID de uma execução de CI de PR para diagnóstico sem merge
+        required: true
+        type: string
 
 permissions: {}
 
@@ -11,20 +17,19 @@ defaults:
   run:
     shell: bash
 
-concurrency:
-  group: dependabot-patch-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
-  cancel-in-progress: false
-
 jobs:
   merge-patch:
-    name: Integrar patch validado
+    name: Classificar e integrar patch validado
     if: >-
-      github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      !github.event.pull_request.draft
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       startsWith(github.event.workflow_run.head_branch, 'dependabot/'))
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 5
     permissions:
+      actions: read
       checks: read
       contents: write
       pull-requests: read
@@ -32,60 +37,91 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-      PR_HEAD: ${{ github.event.pull_request.head.sha }}
-      PR_BASE: ${{ github.event.pull_request.base.sha }}
+      CI_RUN_ID: ${{ github.event.workflow_run.id || inputs.ci_run_id }}
     steps:
-      - name: Ler metadados assinados do Dependabot
-        id: metadata
-        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
-      - name: Classificar todas as atualizações
-        id: classify
-        env:
-          UPDATES: ${{ steps.metadata.outputs.updated-dependencies-json }}
+      - name: Identificar PR e classificar commits assinados
+        id: patch
         run: |
-          if jq -e 'type == "array" and length > 0 and
-            all(.[]; .updateType == "version-update:semver-patch")' <<< "$UPDATES" >/dev/null; then
-            echo "patch=true" >> "$GITHUB_OUTPUT"
+          [[ "$CI_RUN_ID" =~ ^[0-9]+$ ]]
+          ci=$(gh api "repos/$GH_REPO/actions/runs/$CI_RUN_ID")
+          if ! jq -e --arg repo "$GH_REPO" '
+            .path == ".github/workflows/ci.yml" and .event == "pull_request" and
+            .conclusion == "success" and .head_repository.full_name == $repo and
+            (.head_branch | startswith("dependabot/"))
+          ' <<< "$ci" >/dev/null; then
+            echo "Execução de CI inelegível."
+            exit 0
           fi
-      - name: Aguardar checks e integrar a revisão validada
-        if: steps.classify.outputs.patch == 'true'
-        run: |
-          while true; do
-            pr=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER")
-            if ! jq -e --arg head "$PR_HEAD" '
-              .head.sha == $head and .base.ref == "main" and (.draft | not)
-            ' <<< "$pr" >/dev/null; then
-              exit 0
-            fi
-            if jq -e '.merged' <<< "$pr" >/dev/null; then
-              # Permite repetir o disparo após falha transitória da API.
-              jq -e '.merged_by.login == "github-actions[bot]"' <<< "$pr" >/dev/null || exit 0
-              merge_sha=$(jq -er .merge_commit_sha <<< "$pr")
-              break
-            fi
-            jq -e '.state == "open"' <<< "$pr" >/dev/null || exit 0
-            state=$(jq -r .mergeable_state <<< "$pr")
-            if [[ "$state" == behind || "$state" == dirty ]]; then
-              exit 0
-            fi
-            if [[ "$state" == clean ]] &&
-              gh pr checks "$PR_NUMBER" --required --json name,bucket | jq -e '
-                  length > 0 and all(.[]; .bucket == "pass")
-                ' >/dev/null; then
-              gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/commits" |
-                jq -es --arg head "$PR_HEAD" '
-                  add | length > 0 and .[-1].sha == $head and
-                  all(.[]; .author.login == "dependabot[bot]" and .commit.verification.verified)
-                ' >/dev/null
-              result=$(gh api --method PUT "repos/$GH_REPO/pulls/$PR_NUMBER/merge"\
-                -f sha="$PR_HEAD" -f merge_method=rebase)
-              merge_sha=$(jq -er 'select(.merged) | .sha' <<< "$result")
-              break
-            fi
-            sleep 20
-          done
 
-          jq -n --arg before "$PR_BASE" --arg merge_sha "$merge_sha" '
-            {event_type:"dependabot-patch-merged", client_payload:{before:$before, merge_sha:$merge_sha}}
+          head=$(jq -er .head_sha <<< "$ci")
+          branch=$(jq -er .head_branch <<< "$ci")
+          owner=${GH_REPO%%/*}
+          pr=$(gh api --method GET --paginate "repos/$GH_REPO/pulls" \
+            -f state=all -f base=main -f head="$owner:$branch" |
+            jq -cs --arg repo "$GH_REPO" --arg head "$head" '
+              add | map(select(.head.sha == $head and .head.repo.full_name == $repo and
+                .user.login == "dependabot[bot]" and (.draft | not))) |
+              if length == 1 then .[0] else null end
+            ')
+          if [[ "$pr" == null ]]; then
+            echo "Nenhum PR do Dependabot corresponde ao SHA validado pelo CI."
+            exit 0
+          fi
+
+          number=$(jq -er .number <<< "$pr")
+          if ! gh api --paginate "repos/$GH_REPO/pulls/$number/commits" |
+            jq -cs add |
+            ruby -rjson -ryaml -e '
+              commits = JSON.parse(STDIN.read)
+              eligible = commits.last&.fetch("sha") == ARGV.fetch(0) && commits.all? do |commit|
+                next false unless commit.dig("author", "login") == "dependabot[bot]" &&
+                  commit.dig("commit", "verification", "verified") == true
+                metadata = commit.dig("commit", "message")[/^---\r?\n(updated-dependencies:\r?\n.*?)^\.\.\.\r?$/m, 1]
+                next false unless metadata
+                updates = YAML.safe_load(metadata).fetch("updated-dependencies")
+                updates.is_a?(Array) && !updates.empty? && updates.all? do |update|
+                  update.is_a?(Hash) && update["update-type"] == "version-update:semver-patch"
+                end
+              rescue Psych::Exception, KeyError, TypeError
+                false
+              end
+              exit(eligible ? 0 : 1)
+            ' "$head"; then
+            echo "PR #$number inelegível para integração automática."
+            exit 0
+          fi
+
+          echo "PR #$number elegível: todos os commits assinados atualizam apenas patches."
+          {
+            echo "number=$number"
+            echo "head=$head"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Integrar a revisão validada e disparar CI/CD
+        if: github.event_name == 'workflow_run' && steps.patch.outputs.number != ''
+        env:
+          PR_NUMBER: ${{ steps.patch.outputs.number }}
+          PR_HEAD: ${{ steps.patch.outputs.head }}
+        run: |
+          pr=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER")
+          if ! jq -e --arg head "$PR_HEAD" '
+            .head.sha == $head and .base.ref == "main" and (.draft | not)
+          ' <<< "$pr" >/dev/null; then
+            exit 0
+          fi
+          before=$(jq -er .base.sha <<< "$pr")
+          if jq -e '.merged and .merged_by.login == "github-actions[bot]"' <<< "$pr" >/dev/null; then
+            merge_sha=$(jq -er .merge_commit_sha <<< "$pr")
+            before=$(gh api "repos/$GH_REPO/commits/$merge_sha" --jq '.parents[0].sha')
+          else
+            jq -e '.state == "open" and .mergeable_state == "clean"' <<< "$pr" >/dev/null || exit 0
+            gh pr checks "$PR_NUMBER" --required --json bucket |
+              jq -e 'length > 0 and all(.[]; .bucket == "pass")' >/dev/null
+            result=$(gh api --method PUT "repos/$GH_REPO/pulls/$PR_NUMBER/merge" \
+              -f sha="$PR_HEAD" -f merge_method=rebase)
+            merge_sha=$(jq -er 'select(.merged) | .sha' <<< "$result")
+          fi
+
+          jq -n --arg before "$before" --arg merge_sha "$merge_sha" '
+            {event_type:"dependabot-patch-merged",client_payload:{before:$before,merge_sha:$merge_sha}}
           ' | gh api --method POST "repos/$GH_REPO/dispatches" --input -
