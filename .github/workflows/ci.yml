@@ -10,20 +10,23 @@ on:
     types: [dependabot-patch-merged]
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.event.client_payload.merge_sha || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   QUALITY_GIT_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.event.client_payload.before }}
 
 jobs:
   commitlint:
     name: CI - Commitlint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      release-enabled: ${{ steps.release-policy.outputs.enabled }}
     steps:
       - name: Obter código-fonte
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,12 +46,39 @@ jobs:
           git merge-base --is-ancestor "$MERGE_SHA" HEAD
       - name: Validar mensagens | Commitlint
         uses: ./.github/actions/ci/validate-commitlint
-      - name: Instalar gitleaks
+      - name: Testar política de release
+        run: node --test linters/release-commit-policy.test.mjs
+      - name: Validar estrutura do template de PR
         shell: bash
         run: |
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
-          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          for section in "Resumo" "Motivação" "Evidências de validação" "Impacto operacional"; do
+            grep -Fxq "## $section" .github/pull_request_template.md
+          done
+      - name: Registrar política de publicação
+        id: release-policy
+        shell: bash
+        run: |
+          message=$(git log -1 --format=%B)
+          case "$message" in
+            *'[skip-cd]'*)
+              echo 'enabled=false' >> "$GITHUB_OUTPUT" ;;
+            *) echo 'enabled=true' >> "$GITHUB_OUTPUT" ;;
+          esac
+      - name: Cache Gitleaks 8.30.1
+        uses: actions/cache@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
+        with:
+          path: ${{ runner.temp }}/gitleaks-cache/gitleaks_8.30.1_linux_x64.tar.gz
+          key: gitleaks-8.30.1-${{ runner.os }}-${{ runner.arch }}
+      - name: Instalar Gitleaks 8.30.1
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/gitleaks-cache"
+          archive="$RUNNER_TEMP/gitleaks-cache/gitleaks_8.30.1_linux_x64.tar.gz"
+          if [[ ! -f "$archive" ]]; then
+            curl -fsSL --retry 5 -o "$archive" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
+          fi
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
           sudo install -m 0755 "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks
       - name: Bloquear segredos novos | Gitleaks
         shell: bash
@@ -63,7 +93,7 @@ jobs:
   python:
     name: CI - Python
     needs: commitlint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: Obter código-fonte
@@ -107,7 +137,8 @@ jobs:
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: ${{ runner.temp }}/wheel-runtime
-          output-file: app/dist/wheel.spdx.json
+          output-file: app/dist/wheel.cdx.json
+          format: cyclonedx-json
           upload-artifact: false
           upload-release-assets: false
       - name: Publicar artefato verificado | python-wheel
@@ -116,13 +147,13 @@ jobs:
           name: python-wheel
           path: |
             app/dist/*.whl
-            app/dist/wheel.spdx.json
+            app/dist/wheel.cdx.json
           if-no-files-found: error
 
   docker:
     name: CI - Docker
     needs: commitlint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Obter código-fonte
@@ -162,9 +193,16 @@ jobs:
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/docker-artifacts"
-          trivy image --format cyclonedx --output "$RUNNER_TEMP/docker-artifacts/image.cdx.json" nagstamon-headless:ci
           trivy image --scanners vuln --severity HIGH,CRITICAL --format json --output "$RUNNER_TEMP/docker-artifacts/vulnerabilities.json" nagstamon-headless:ci
           docker save nagstamon-headless:ci | gzip > "$RUNNER_TEMP/docker-artifacts/nagstamon-headless.tar.gz"
+      - name: Gerar SBOM | Docker
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: nagstamon-headless:ci
+          format: cyclonedx-json
+          output-file: ${{ runner.temp }}/docker-artifacts/image.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
       - name: Publicar artefato verificado | docker-image
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -179,7 +217,7 @@ jobs:
   github:
     name: CI - GitHub
     needs: commitlint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Obter código-fonte
@@ -197,12 +235,21 @@ jobs:
           echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz" -C "$RUNNER_TEMP" actionlint
           sudo install -m 0755 "$RUNNER_TEMP/actionlint" /usr/local/bin/actionlint
-      - name: Instalar gitleaks
+      - name: Cache Gitleaks 8.30.1
+        uses: actions/cache@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
+        with:
+          path: ${{ runner.temp }}/gitleaks-cache/gitleaks_8.30.1_linux_x64.tar.gz
+          key: gitleaks-8.30.1-${{ runner.os }}-${{ runner.arch }}
+      - name: Instalar Gitleaks 8.30.1
         shell: bash
         run: |
-          curl -fsSL --retry 5 -o "$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
-          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/gitleaks_8.30.1_linux_x64.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          mkdir -p "$RUNNER_TEMP/gitleaks-cache"
+          archive="$RUNNER_TEMP/gitleaks-cache/gitleaks_8.30.1_linux_x64.tar.gz"
+          if [[ ! -f "$archive" ]]; then
+            curl -fsSL --retry 5 -o "$archive" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
+          fi
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
           sudo install -m 0755 "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks
       - name: Instalar pre-commit
         run: python -m pip install pre-commit==4.6.2
@@ -225,7 +272,7 @@ jobs:
   scripts:
     name: CI - Scripts
     needs: commitlint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Obter código-fonte
@@ -265,10 +312,11 @@ jobs:
   sast-python:
     name: CI - SAST Python
     needs: commitlint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
+      security-events: write
     steps:
       - name: Obter código-fonte
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -284,7 +332,7 @@ jobs:
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           output: ${{ runner.temp }}/codeql-sarif
-          upload: never
+          upload: ${{ vars.CODEQL_UPLOAD_ENABLED == 'true' && 'always' || 'never' }}
           upload-database: false
       - name: Bloquear achados de segurança altos | Python
         run: python3 linters/quality/sarif_gate.py "$RUNNER_TEMP/codeql-sarif"
@@ -302,46 +350,44 @@ jobs:
     if: >-
       (github.event_name == 'push' || github.event_name == 'repository_dispatch') &&
       github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       actions: read
       contents: read
       id-token: write
       attestations: write
-      artifact-metadata: write
+    outputs:
+      release-enabled: ${{ needs.commitlint.outputs.release-enabled }}
     steps:
       - name: Obter artefatos do CI
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: ${{ runner.temp }}/artifacts
       - name: Atestar proveniência | python-wheel
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: '${{ runner.temp }}/artifacts/python-wheel/*.whl'
       - name: Atestar SBOM | python-wheel
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        uses: actions/attest-sbom@bd218ad0dbcb3e146bd073d1d9c6d78e08aa8a0b # v2.4.0
         with:
           subject-path: '${{ runner.temp }}/artifacts/python-wheel/*.whl'
-          sbom-path: '${{ runner.temp }}/artifacts/python-wheel/wheel.spdx.json'
+          sbom-path: '${{ runner.temp }}/artifacts/python-wheel/wheel.cdx.json'
       - name: Atestar proveniência | docker-image
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: '${{ runner.temp }}/artifacts/docker-image/nagstamon-headless.tar.gz'
       - name: Atestar SBOM | docker-image
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        uses: actions/attest-sbom@bd218ad0dbcb3e146bd073d1d9c6d78e08aa8a0b # v2.4.0
         with:
           subject-path: '${{ runner.temp }}/artifacts/docker-image/nagstamon-headless.tar.gz'
           sbom-path: '${{ runner.temp }}/artifacts/docker-image/image.cdx.json'
 
   release:
     name: CI - Release
-    needs: provenance
-    if: >-
-      (github.event_name == 'push' || github.event_name == 'repository_dispatch') &&
-      github.ref == 'refs/heads/main' &&
-      !contains(github.event.head_commit.message, '[skip-cd]')
-    runs-on: ubuntu-latest
+    needs: [provenance]
+    if: needs.provenance.outputs.release-enabled == 'true'
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write
@@ -355,7 +401,7 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
-      - name: Registrar a tag anterior
+      - name: sync-tags | Registrar a tag anterior
         id: before_tag
         shell: bash
         run: |
@@ -369,21 +415,23 @@ jobs:
       - name: Registrar a tag após a publicação
         id: after_tag
         shell: bash
+        env:
+          BEFORE_TAG: ${{ steps.before_tag.outputs.tag }}
         run: |
           git fetch origin main --tags --force
           NEW="$(git describe --tags --abbrev=0 2>/dev/null || echo __none__)"
           echo "tag=${NEW}" >> "$GITHUB_OUTPUT"
-          if [ "${{ steps.before_tag.outputs.tag }}" != "$NEW" ]; then
+          if [ "$BEFORE_TAG" != "$NEW" ]; then
             echo "published=true" >> "$GITHUB_OUTPUT"
           else
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
 
   pipeline-summary:
-    name: CI/CD - Resumo
-    needs: [commitlint, python, docker, github, scripts, provenance, release]
+    name: CI - Resumo
+    needs: [commitlint, python, docker, github, scripts, sast-python, provenance, release]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Obter código-fonte
@@ -396,6 +444,8 @@ jobs:
           docker: ${{ needs.docker.result }}
           github: ${{ needs.github.result }}
           scripts: ${{ needs.scripts.result }}
+          sast-python: ${{ needs.sast-python.result }}
+          provenance: ${{ needs.provenance.result }}
           release: ${{ needs.release.result }}
           release_tag: ${{ needs.release.outputs.tag }}
           release_published: ${{ needs.release.outputs.published }}

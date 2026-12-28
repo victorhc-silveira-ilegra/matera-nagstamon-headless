@@ -1,17 +1,20 @@
-# Política de atualização de dependências. As verificações de versão são semanais.
-# Os filtros SemVer abaixo se aplicam às atualizações programadas de versão.
-# O prefixo segue o Commitlint. O GitHub gera o restante dos textos dos PRs.
+# Atualizações semanais agrupadas; majors exigem revisão manual.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
-    commit-message:
-      prefix: "chore(deps)"
+      day: "monday"
+      time: "09:00"
+      timezone: "America/Sao_Paulo"
+    open-pull-requests-limit: 5
+    commit-message: { prefix: "chore(deps)" }
+    labels: ["dependencies", "github-actions"]
     groups:
-      codeql-action:
-        patterns: ["github/codeql-action/*"]
+      github-actions-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
@@ -19,18 +22,34 @@ updates:
     directory: "/app"
     schedule:
       interval: "weekly"
-    commit-message:
-      prefix: "chore(deps)"
+      day: "monday"
+      time: "09:00"
+      timezone: "America/Sao_Paulo"
+    open-pull-requests-limit: 5
+    commit-message: { prefix: "chore(deps)" }
+    labels: ["dependencies", "pip"]
+    groups:
+      pip-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-  # Atualiza a imagem dentro da série homologada.
   - package-ecosystem: "docker"
     directory: "/infra/docker"
     schedule:
       interval: "weekly"
-    commit-message:
-      prefix: "chore(deps)"
+      day: "monday"
+      time: "09:00"
+      timezone: "America/Sao_Paulo"
+    open-pull-requests-limit: 5
+    commit-message: { prefix: "chore(deps)" }
+    labels: ["dependencies", "docker"]
+    groups:
+      docker-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     ignore:
+      # Atualizações minor das imagens-base passam por revisão manual.
       - dependency-name: "*"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

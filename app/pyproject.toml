@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "nagstamon-headless"
 version = "1.20.4"
 description = "Daemon headless de alertas efetivos (Alertmanager / Nagios CGI)"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 license = { text = "Proprietary" }
 authors = [{ name = "Ilegra" }]
 dependencies = [
@@ -66,7 +66,7 @@ fail_under = 100
 
 [tool.ruff]
 line-length = 88
-target-version = "py311"
+target-version = "py313"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
@@ -81,7 +81,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.13"
 strict = true
 warn_return_any = true
 warn_unused_configs = true
