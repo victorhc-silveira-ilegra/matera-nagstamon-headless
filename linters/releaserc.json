@@ -5,15 +5,16 @@
   "tagFormat": "v${version}",
   "plugins": [
     [
-      "@semantic-release/commit-analyzer",
+      "./linters/release-commit-policy.mjs",
       {
-        "preset": "conventionalcommits"
-      }
-    ],
-    [
-      "@semantic-release/release-notes-generator",
-      {
-        "preset": "conventionalcommits"
+        "preset": "conventionalcommits",
+        "releaseRules": [
+          {
+            "type": "chore",
+            "scope": "deps",
+            "release": "patch"
+          }
+        ]
       }
     ],
     [

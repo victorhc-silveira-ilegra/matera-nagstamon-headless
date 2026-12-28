@@ -44,7 +44,7 @@ O gate Docker constrói a imagem e faz smoke sem acesso à rede. Trivy bloqueia 
 - Ruff verifica estilo e formato antes da análise de tipos e da higiene do Python. Mypy usa modo estrito, inclusive para as automações. Vulture e Interrogate verificam código morto e docstrings. Radon bloqueia complexidade acima do grau C em símbolos novos e aumentos nas poucas exceções versionadas.
 - Gitleaks confere a área preparada para commit e os commits do CI. Bandit roda no gate local e no CI. CodeQL usa a suíte `security-extended`, publica o SARIF no workflow e bloqueia erros ou severidades de segurança a partir de 7.
 - Pip-audit bloqueia CVEs instaladas. O inventário versionado rejeita licenças de runtime novas ou desconhecidas.
-- O Dependabot abre PRs semanais individuais de versões minor e patch para GitHub Actions e Python. As ações do CodeQL são agrupadas em um único PR de versão para manter `init` e `analyze` na mesma versão. As imagens Docker recebem patches dentro da série atual. Migrações de versão fora dessas faixas passam por PR manual. A política de versões programadas preserva as atualizações de segurança, e todo PR passa pelos mesmos gates.
+- O Dependabot agrupa atualizações minor e patch por ecossistema às segundas-feiras, 09h (São Paulo), com limite de cinco PRs por ecossistema e majors reservados para revisão manual. Restrições homologadas de minor permanecem quando aplicáveis.
 - Os testes exigem 100% de cobertura nas linhas executáveis alteradas, além dos limiares globais existentes. O gate de mutação exige que os testes eliminem 100% dos mutantes no módulo crítico configurado.
 - Mutmut testa os tempos de retenção de alertas. Hadolint, Docker Compose e Trivy verificam o Dockerfile, a configuração e a imagem construída.
 
@@ -53,7 +53,7 @@ O gate Docker constrói a imagem e faz smoke sem acesso à rede. Trivy bloqueia 
 O workflow `dependabot-auto-merge.yml` integra PRs do Dependabot para a
 `main` quando todas as atualizações são patches. Ele verifica os metadados
 assinados após a conclusão bem-sucedida do CI do PR, confere os checks
-obrigatórios e solicita o merge por rebase com o SHA validado. A automação
+obrigatórios e solicita o merge por squash com o SHA validado. A automação
 usa `workflow_run` e consulta apenas a API do GitHub. O disparo manual com
 o ID de uma execução de CI classifica o PR sem tentar integrá-lo. O ruleset exige que a branch esteja atualizada e aplica
 os checks obrigatórios no momento do merge.
@@ -63,3 +63,6 @@ Após confirmar o merge, o workflow envia o evento
 `main` contém o commit integrado e roda a esteira completa, incluindo
 Proveniência e Release. O disparo explícito cobre a supressão do evento
 `push` em merges realizados com o token do workflow.
+
+
+DAG canônico: [WORKFLOWS.md](../.github/workflows/WORKFLOWS.md).

@@ -11,7 +11,11 @@ on:
         required: true
         type: string
 
-permissions: {}
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 defaults:
   run:
@@ -26,8 +30,11 @@ jobs:
        github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_repository.full_name == github.repository &&
        startsWith(github.event.workflow_run.head_branch, 'dependabot/'))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
+    concurrency:
+      group: dependabot-merge-${{ github.event.workflow_run.head_sha || inputs.ci_run_id }}
+      cancel-in-progress: false
     permissions:
       actions: read
       checks: read
@@ -118,7 +125,7 @@ jobs:
             gh pr checks "$PR_NUMBER" --required --json bucket |
               jq -e 'length > 0 and all(.[]; .bucket == "pass")' >/dev/null
             result=$(gh api --method PUT "repos/$GH_REPO/pulls/$PR_NUMBER/merge" \
-              -f sha="$PR_HEAD" -f merge_method=rebase)
+              -f sha="$PR_HEAD" -f merge_method=squash -f commit_title="chore(deps): atualiza dependências do Dependabot" -f commit_message="Atualização automática de patches com revisão e checks verificados.")
             merge_sha=$(jq -er 'select(.merged) | .sha' <<< "$result")
           fi
 

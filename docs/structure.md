@@ -14,7 +14,9 @@ Este documento descreve a topologia de diretórios, convenções de empacotament
 ├── .github/                               # Governança de CI/CD e automações GitHub
 │   ├── workflows.md                       # Especificação técnica de workflows e composite actions
 │   ├── actions/                           # Composite actions do GitHub Actions
+│   ├── templates/release-announcement.md   # Modelo de anúncio em Markdown
 │   └── workflows/                         # Pipelines declarativos de CI e release
+│       └── WORKFLOWS.md                    # DAG canônico
 ├── app/                                   # Raiz da aplicação Python
 │   ├── README.md                          # Visão geral da aplicação
 │   ├── src/                               # Código-fonte organizado em camadas DDD/Hexagonal
